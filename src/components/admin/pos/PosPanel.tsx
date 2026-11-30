@@ -35,6 +35,8 @@ import {
 } from "@/lib/pos.functions";
 import { StockControl } from "./StockControl";
 import { ReceiptActions } from "@/components/admin/receipts/ReceiptActions";
+import { DabWaiverDialog, type SignedWaiver } from "@/components/admin/waiver/DabWaiverDialog";
+import { IncidentDialog } from "@/components/admin/waiver/IncidentDialog";
 import { recordCashReceivedFn } from "@/lib/receipts.functions";
 import {
   TENDER_METHODS,
@@ -73,6 +75,7 @@ import { CloseTill, TillExpenses } from "./TillCashup";
 import { DiscountEditor } from "./DiscountEditor";
 import { CustomItemForm } from "./CustomItemForm";
 import { notifyAdminTabs, useAdminTabSync } from "@/lib/admin-sync";
+import { addQty, cleanQtyInput, formatQty, lineCents, parseQty, subQty } from "@/lib/qty";
 
 type Overview = Awaited<ReturnType<typeof getPosOverviewFn>>;
 type SaleView = Overview["sales"][number];
@@ -345,6 +348,10 @@ export function SaleScreen({
   const [lines, setLines] = useState<CartLine[]>([]);
   const [tenders, setTenders] = useState<TenderRow[]>([]);
   const [customer, setCustomer] = useState<PickedCustomer | null>(null);
+  // A signed dab waiver for this sale (one waiver covers one person, one sale, the day it was signed).
+  const [waiver, setWaiver] = useState<SignedWaiver | null>(null);
+  const [waiverOpen, setWaiverOpen] = useState(false);
+  const [incidentOpen, setIncidentOpen] = useState(false);
   // The attached member's points and the rewards on offer (loaded from the database, read-only).
   const [memberRewards, setMemberRewards] = useState<PosCustomerRewards | null>(null);
   const [orderDiscount, setOrderDiscount] = useState<DiscountInput | undefined>();
@@ -419,6 +426,7 @@ export function SaleScreen({
     );
 
   const summary = cartSummary(lines, orderDiscount, customer?.staff === true);
+  const needsWaiver = lines.some((l) => l.product.requires_waiver === true);
   const totalCents = summary.totalCents;
   const reasonOk = !summary.hasManualDiscount || discountReason.trim().length >= 3;
   const discountsOk = summary.discountsValid && reasonOk;
@@ -489,6 +497,10 @@ export function SaleScreen({
 
   const completeSale = async () => {
     if (inFlight.current || salesPaused || !status.ok || !discountsOk || lines.length === 0) return;
+    if (!demo && needsWaiver && !waiver) {
+      setWaiverOpen(true);
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError(null);
@@ -503,7 +515,7 @@ export function SaleScreen({
     const cid = customer?.id ?? null;
     // Same payload => same key (safe retry after a network failure); changed payload => new key.
     const key = keys.current.keyFor(
-      salesSignature({ s: session.id, items, sendTenders, cid, od, reason }),
+      salesSignature({ s: session.id, items, sendTenders, cid, od, reason, w: waiver?.id ?? null }),
     );
     try {
       if (demo) {
@@ -540,9 +552,11 @@ export function SaleScreen({
           customerId: cid,
           orderDiscount: od ?? null,
           discountReason: reason,
+          waiverId: needsWaiver ? (waiver?.id ?? null) : null,
           key,
         },
       });
+      setWaiver(null);
       const received = parseCents(cashReceived);
       setReceipt({ ...res, cashReceivedCents: received } as Receipt);
       // Best-effort: lets the printed/emailed receipt show cash received and change.
@@ -560,7 +574,10 @@ export function SaleScreen({
       await onChanged();
       focusSearch();
     } catch (e) {
-      setError(errMsg(e));
+      const m = errMsg(e);
+      // A waiver the database refused (used already, wrong day) cannot be reused: ask for a new one.
+      if (/waiver/i.test(m)) setWaiver(null);
+      setError(m);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -666,7 +683,7 @@ export function SaleScreen({
                   <span
                     className={`block text-[0.7rem] ${p.available <= 0 ? "text-destructive" : p.available <= 5 ? "text-amber-600" : "text-muted-foreground"}`}
                   >
-                    {p.available <= 0 ? "Out of stock" : `${p.available} available`}
+                    {p.available <= 0 ? "Out of stock" : `${formatQty(p.available)} available`}
                   </span>
                 </span>
               </button>
@@ -687,6 +704,15 @@ export function SaleScreen({
             </li>
           )}
         </ul>
+        <DabWaiverDialog open={waiverOpen} onOpenChange={setWaiverOpen} onSigned={setWaiver} />
+        {waiver && (
+          <IncidentDialog
+            waiverId={waiver.id}
+            customerName={waiver.customerName}
+            open={incidentOpen}
+            onOpenChange={setIncidentOpen}
+          />
+        )}
         <PosSaleDialog
           {...(demo ? { setSale: demo.setSale } : {})}
           product={saleFor}
@@ -785,12 +811,15 @@ export function SaleScreen({
                         className="h-8 w-14 text-center"
                         inputMode="numeric"
                         value={l.quantity}
-                        // Outdoor flower moves in 5 g batches: use + and - (or the arrow keys), never a typed part-batch.
-                        readOnly={stepOf(l.product) > 1}
+                        // Outdoor flower moves in 5 g batches and half-gram products in 0.5 g steps: use + and - (or the
+                        // arrow keys), never a typed part-step.
+                        readOnly={stepOf(l.product) !== 1}
                         title={
                           stepOf(l.product) > 1
                             ? `Sold in ${stepOf(l.product)} g batches`
-                            : undefined
+                            : stepOf(l.product) < 1
+                              ? `Sold in ${formatQty(stepOf(l.product))} g steps: use + and −`
+                              : undefined
                         }
                         onFocus={(e) => e.currentTarget.select()}
                         onChange={(e) => {
@@ -821,7 +850,7 @@ export function SaleScreen({
                         size="icon"
                         className="h-8 w-8"
                         aria-label="Increase quantity"
-                        disabled={l.quantity + stepOf(l.product) > l.product.available}
+                        disabled={addQty(l.quantity, stepOf(l.product)) > l.product.available}
                         onClick={() => setLines((cur) => stepLine(cur, l.product.id, 1))}
                       >
                         <Plus size={14} />
@@ -829,12 +858,12 @@ export function SaleScreen({
                     </div>
                     <p className="text-sm font-bold">
                       {money(
-                        Math.round(l.product.price_rand * 100) * l.quantity -
+                        lineCents(l.product.price_rand, l.quantity) -
                           (l.reward
                             ? Math.round(l.product.price_rand * 100)
                             : (discountCents(
                                 l.discount,
-                                Math.round(l.product.price_rand * 100) * l.quantity,
+                                lineCents(l.product.price_rand, l.quantity),
                               ) ?? 0)),
                       )}
                     </p>
@@ -887,7 +916,7 @@ export function SaleScreen({
                           invalid={
                             discountCents(
                               l.discount,
-                              Math.round(l.product.price_rand * 100) * l.quantity,
+                              lineCents(l.product.price_rand, l.quantity),
                             ) === null
                           }
                           onChange={(d) =>
@@ -1166,6 +1195,45 @@ export function SaleScreen({
                 {error}
               </div>
             )}
+            {needsWaiver && !demo && (
+              <div className="mt-3 rounded-md border p-3 text-sm" data-testid="waiver-banner">
+                {waiver ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Waiver signed by <b>{waiver.customerName}</b>
+                    </span>
+                    <span className="flex gap-3">
+                      <button
+                        type="button"
+                        className="text-xs underline"
+                        onClick={() => setIncidentOpen(true)}
+                      >
+                        Record incident
+                      </button>
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground underline"
+                        onClick={() => setWaiver(null)}
+                      >
+                        Remove
+                      </button>
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>This basket has a dab hit. The customer must sign a waiver first.</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setWaiverOpen(true)}
+                    >
+                      Get waiver signed
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
             <Button
               type="button"
               size="lg"
@@ -1211,7 +1279,7 @@ function ReceiptCard({
         {sale.items.map((i) => (
           <li key={i.name} className="flex justify-between py-0.5">
             <span>
-              {i.quantity} × {i.name}
+              {formatQty(i.quantity)} × {i.name}
             </span>
             <span>{rand(i.line_total)}</span>
           </li>
@@ -1411,8 +1479,8 @@ function SaleCard({
       <ul className="mt-1 text-xs text-muted-foreground">
         {sale.items.map((i) => (
           <li key={i.id}>
-            {i.quantity} × {i.product_name}
-            {i.refunded_quantity > 0 ? ` (${i.refunded_quantity} refunded)` : ""}
+            {formatQty(i.quantity)} × {i.product_name}
+            {i.refunded_quantity > 0 ? ` (${formatQty(i.refunded_quantity)} refunded)` : ""}
           </li>
         ))}
       </ul>
@@ -1491,7 +1559,18 @@ function RefundForm({
   sessionId: string;
   onDone: () => Promise<void>;
 }) {
-  const [qty, setQty] = useState<Record<string, number>>({});
+  // What is typed per line (so "0." can be typed on the way to "0.5"); a weighed line can be refunded in decimals.
+  const [qtyText, setQtyText] = useState<Record<string, string>>({});
+  const qty = useMemo(
+    () =>
+      Object.fromEntries(
+        sale.items.map((i) => {
+          const max = subQty(i.quantity, i.refunded_quantity);
+          return [i.id, Math.min(max, parseQty(qtyText[i.id] ?? "", { decimals: true }) ?? 0)];
+        }),
+      ) as Record<string, number>,
+    [qtyText, sale.items],
+  );
   const [restock, setRestock] = useState(true);
   const [reason, setReason] = useState("");
   const [manual, setManual] = useState<
@@ -1562,26 +1641,29 @@ function RefundForm({
         never typed in.
       </p>
       {sale.items.map((i) => {
-        const max = i.quantity - i.refunded_quantity;
+        const max = subQty(i.quantity, i.refunded_quantity);
         return (
           <label key={i.id} className="flex items-center justify-between gap-3">
             <span>
               {i.product_name}{" "}
               <span className="text-muted-foreground">
-                ({max} refundable @ {rand(i.unit_price_rand)}
-                {i.line_total < i.unit_price_rand * i.quantity ? ", discounted sale" : ""})
+                ({formatQty(max)} refundable @ {rand(i.unit_price_rand)}
+                {i.line_total < lineCents(i.unit_price_rand, i.quantity) / 100
+                  ? ", discounted sale"
+                  : ""}
+                )
               </span>
             </span>
             <Input
               className="h-8 w-16 text-center"
-              inputMode="numeric"
+              inputMode="decimal"
               disabled={max <= 0}
-              value={qty[i.id] ?? 0}
+              value={qtyText[i.id] ?? "0"}
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) =>
-                setQty((cur) => ({
+                setQtyText((cur) => ({
                   ...cur,
-                  [i.id]: Math.min(max, Number(e.target.value.replace(/\D/g, "")) || 0),
+                  [i.id]: cleanQtyInput(e.target.value),
                 }))
               }
             />
