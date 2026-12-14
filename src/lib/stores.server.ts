@@ -52,6 +52,7 @@ export async function assertOrderInScope(userId: string, orderId: string): Promi
 export async function auditScopeFilter(userId: string, storeId?: string | null): Promise<string> {
   const scope = await resolveStoreScope(userId, storeId);
   const { data } = await supabaseAdmin.rpc("_default_store_id");
+  if (scope.length === 0) throw new Error("forbidden");
   const parts = [`store_id.in.(${scope.join(",")})`];
   if (typeof data === "string" && scope.includes(data)) parts.push("store_id.is.null");
   return parts.join(",");

@@ -284,9 +284,7 @@ export async function getPosOverview(userId: string) {
 
   // Only tills at the staff member's stores (a session of their own is always theirs to see).
   const myDrawerIds = new Set((drawersRes.data ?? []).map((d) => d.id));
-  const openSessions = (openRes.data ?? []).filter(
-    (s) => myDrawerIds.has(s.drawer_id) || s.opened_by === userId,
-  );
+  const openSessions = (openRes.data ?? []).filter((s) => myDrawerIds.has(s.drawer_id));
   const mySession = openSessions.find((s) => s.opened_by === userId) ?? null;
 
   let sales: PosSaleView[] = [];

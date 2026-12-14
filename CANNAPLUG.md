@@ -2281,3 +2281,10 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests run:** `bun run test:db` 852 + new multi-store tests (incl. a leak mutation check on the notifications policy); app tests 1210/1210; `tsc` clean; `scripts/verify-release.sh` passed ("Release candidate verified"; the 3 critical dependency-audit lines are in dev-toolchain packages that this PR does not touch).
 - **Owner actions:** Store 2 name, address, hours; staff names/emails/roles/stores for the new accounts; whether Store 2 has different prices; then switch Store 2 to active in Admin → Stores.
 - **Rollback:** run the two rollback scripts in reverse order (alerts/audit first), then redeploy the previous build.
+
+## 14 Dec 2026 — Multi-store review fixes (fix/multi-store-review)
+
+- Bot review of PR #129 (posted after it merged), verified and fixed: a customer's order count and spend now count only orders from the stores the viewer can see; alert rows are no longer generated for inactive stores; the audit filter refuses an empty store scope; the POS overview no longer returns an open session on a till outside the staff member's stores.
+- Checked, no change: `order_set_collection_store` is service-role only and no member-facing server function exposes it; `assertOrderInScope` is staff-only. Not done: row lock on drawer edits (admin-only rare path).
+- **Migration (applied to the hosted project):** `20261214003000_multi_store_review_fixes` (mirror `drizzle/migrations/0093_multi_store_review_fixes.sql`; rollback `supabase/rollbacks/20261214003000_multi_store_review_fixes_rollback.sql`; rehearsal `scripts/rollback-rehearsal-multi-store-fixes.sh`).
+- **Tests run:** DB suite 853/853, app tests 1210/1210, tsc and eslint clean.

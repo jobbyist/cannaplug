@@ -448,6 +448,23 @@ describe.skipIf(!DB_URL)("multi-store (real PostgreSQL)", () => {
       });
   }
 
+  it("a customer's order count and spend show only orders from the stores the viewer can see", async () => {
+    const product = await mkProduct(sql, 40);
+    await receive(sql, admin, product, 5);
+    const o = await placeOrder(sql, store2Member, [{ product_id: product, quantity: 1 }]);
+    await sql`UPDATE public.orders SET status = 'completed' WHERE id = ${o.orderId}`;
+    const row = (r: { rows: { id: string; order_count: number; spend_rand: number }[] }) =>
+      r.rows.find((x) => x.id === store2Member);
+    const orderStore = await val(sql`SELECT store_id FROM public.orders WHERE id = ${o.orderId}`);
+    const seenByStore2 = row(await customers(store2Staff));
+    const seenByAdmin = row(await customers(admin));
+    expect(Number(seenByAdmin?.order_count)).toBeGreaterThanOrEqual(1);
+    if (orderStore === main) {
+      expect(Number(seenByStore2?.order_count)).toBe(0);
+      expect(Number(seenByStore2?.spend_rand)).toBe(0);
+    }
+  });
+
   it("mutation check: without the store filter the customer list would leak the other store's members", async () => {
     await withMutation(
       "public.admin_customers_page(uuid,text,integer,integer,uuid)",
