@@ -18,7 +18,7 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString("en-ZA", { dateStyle: "short", timeStyle: "medium" });
 
 /** Manager-only, read-only. The log itself is append-only in the database. */
-export function AuditPanel() {
+export function AuditPanel({ storeId = null }: { storeId?: string | null }) {
   const [rows, setRows] = useState<Rows | null>(null);
   const [group, setGroup] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -26,14 +26,14 @@ export function AuditPanel() {
     try {
       setRows(
         await listAuditEventsFn({
-          data: { ...(group ? { actionPrefix: group } : {}), limit: 150 },
+          data: { ...(group ? { actionPrefix: group } : {}), limit: 150, storeId },
         }),
       );
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the audit log.");
     }
-  }, [group]);
+  }, [group, storeId]);
   useEffect(() => void load(), [load]);
 
   if (error)

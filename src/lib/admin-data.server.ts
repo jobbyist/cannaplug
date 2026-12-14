@@ -4,7 +4,7 @@ import { saleProblem } from "@/lib/sale-price";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { productImageUrl } from "@/lib/product-image-url.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { assertOrderInScope, resolveStoreScope } from "@/lib/stores.server";
+import { assertOrderInScope, auditScopeFilter, resolveStoreScope } from "@/lib/stores.server";
 
 export type AdminOrderStatus =
   | "awaiting_payment"
@@ -309,10 +309,11 @@ async function loadInventory(): Promise<InventorySummary[]> {
     .sort((a, b) => a.available - b.available);
 }
 
-async function loadActivity(limit = 8) {
+async function loadActivity(userId: string, storeId: string | null, limit = 8) {
   const { data, error } = await supabaseAdmin
     .from("audit_log")
     .select("action,entity_type,created_at")
+    .or(await auditScopeFilter(userId, storeId))
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -351,9 +352,9 @@ export async function getAdminDashboard(userId: string, storeId?: string | null)
   const [orders, inventory, activity, overview, attention, cart] = await Promise.all([
     loadOrders({ limit: 8, storeIds }),
     loadInventory(),
-    loadActivity(),
+    loadActivity(userId, storeId ?? null),
     supabaseAdmin.rpc("admin_overview", { p_actor: userId, p_store: storeId ?? null } as never),
-    supabaseAdmin.rpc("admin_attention_counts", { p_actor: userId }),
+    supabaseAdmin.rpc("admin_attention_counts", { p_actor: userId, p_store: storeId ?? null }),
     supabaseAdmin.rpc("admin_cart_recovery", { p_actor: userId, p_days: 30 }),
   ]);
   if (overview.error) throw overview.error;
@@ -418,9 +419,12 @@ export type AttentionCounts = {
   eft_waiting: number;
 };
 
-export async function getAttentionCounts(userId: string): Promise<AttentionCounts> {
+export async function getAttentionCounts(userId: string, storeId?: string | null): Promise<AttentionCounts> {
   await assertRole(userId, "budtender");
-  const { data, error } = await supabaseAdmin.rpc("admin_attention_counts", { p_actor: userId });
+  const { data, error } = await supabaseAdmin.rpc("admin_attention_counts", {
+    p_actor: userId,
+    p_store: storeId ?? null,
+  });
   if (error) throw error;
   const c = (data ?? {}) as Record<string, unknown>;
   return {

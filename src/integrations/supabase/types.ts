@@ -214,6 +214,7 @@ export type Database = {
       };
       team_notifications: {
         Row: {
+          store_id: string | null;
           body: string;
           change_at: string | null;
           change_body: string | null;
@@ -233,6 +234,7 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          store_id?: string | null;
           body: string;
           change_at?: string | null;
           change_body?: string | null;
@@ -252,6 +254,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          store_id?: string | null;
           body?: string;
           change_at?: string | null;
           change_body?: string | null;
@@ -375,6 +378,7 @@ export type Database = {
       };
       audit_log: {
         Row: {
+          store_id: string | null;
           action: string;
           actor_user_id: string | null;
           created_at: string;
@@ -385,6 +389,7 @@ export type Database = {
           target_user_id: string | null;
         };
         Insert: {
+          store_id?: string | null;
           action: string;
           actor_user_id?: string | null;
           created_at?: string;
@@ -395,6 +400,7 @@ export type Database = {
           target_user_id?: string | null;
         };
         Update: {
+          store_id?: string | null;
           action?: string;
           actor_user_id?: string | null;
           created_at?: string;
@@ -4059,7 +4065,7 @@ export type Database = {
         Returns: Json;
       };
       admin_overview: { Args: { p_actor: string; p_store?: string }; Returns: Json };
-      admin_attention_counts: { Args: { p_actor: string }; Returns: Json };
+      admin_attention_counts: { Args: { p_actor: string; p_store?: string | null }; Returns: Json };
       admin_cart_recovery: { Args: { p_actor: string; p_days?: number }; Returns: Json };
       dab_waiver_create: { Args: { p_actor: string; p_payload: Json }; Returns: Json };
       dab_waiver_claim: {
@@ -4096,6 +4102,7 @@ export type Database = {
         Args: { p_actor: string; p_idempotency_key: string; p_reason: string; p_user: string };
         Returns: Json;
       };
+      _default_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       _resolve_stores: { Args: { p_actor: string; p_store: string | null }; Returns: string[] };
       staff_store_ids: { Args: { p_actor: string }; Returns: string[] };
       staff_my_stores: { Args: { p_actor: string }; Returns: Json };

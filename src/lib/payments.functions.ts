@@ -186,6 +186,7 @@ export const listAuditEventsFn = createServerFn({ method: "GET" })
           .regex(/^[a-z_]{0,40}$/)
           .optional(),
         limit: z.number().int().min(1).max(300).optional(),
+        storeId: z.string().uuid().nullish(),
       })
       .default({})
       .parse(d),

@@ -169,12 +169,12 @@ function AdminPage() {
   const [access, setAccess] = useState<StaffRole | "none" | null>(null);
   const [tab, setTab] = useState("overview");
   const [role, setRole] = useState<StaffRole | null>(null);
-  const scope = useStoreScope(!!role);
-  const storeId = scope.storeId;
   // Live team notices for the bell and the Notifications tab; only staff subscribe.
   const team = useTeamNotifications(role ? user?.id : undefined);
   // Sidebar badges: what needs a person right now. The notices changing is a hint that something moved.
-  const attention = useAttentionCounts(!!role, `${team.fresh}:${team.unread}`);
+  const scope = useStoreScope(!!role);
+  const storeId = scope.storeId;
+  const attention = useAttentionCounts(!!role, `${team.fresh}:${team.unread}`, storeId);
   const [dashboard, setDashboard] = useState<Awaited<
     ReturnType<typeof getAdminDashboardFn>
   > | null>(null);
@@ -529,7 +529,7 @@ function AdminPage() {
           </>
         )}
         {tab === "payments" && <PaymentsPanel />}
-        {tab === "audit" && <AuditPanel />}
+        {tab === "audit" && <AuditPanel storeId={storeId} />}
         {tab === "waivers" && <WaiversPanel />}
         {tab === "id-checks" && <IdChecksPanel canResetAttempts={atLeast(role, "admin")} />}
         {tab === "clinical" && <ClinicalDocsPanel />}

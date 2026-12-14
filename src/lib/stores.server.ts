@@ -39,3 +39,13 @@ export async function assertOrderInScope(userId: string, orderId: string): Promi
     throw new Error("forbidden: no access to this store");
   }
 }
+
+/** The audit-log rows a staff member may see: events tagged with one of their stores, plus shop-wide and pre-store events when
+ * the main store is in view (those belong to the main store). Returns a PostgREST `or` filter. */
+export async function auditScopeFilter(userId: string, storeId?: string | null): Promise<string> {
+  const scope = await resolveStoreScope(userId, storeId);
+  const { data } = await supabaseAdmin.rpc("_default_store_id");
+  const parts = [`store_id.in.(${scope.join(",")})`];
+  if (typeof data === "string" && scope.includes(data)) parts.push("store_id.is.null");
+  return parts.join(",");
+}

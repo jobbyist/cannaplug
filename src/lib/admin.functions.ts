@@ -264,7 +264,8 @@ export const setCustomerUsernameFn = createServerFn({ method: "POST" })
 
 export const getAttentionCountsFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(({ context }) => getAttentionCounts(context.userId));
+  .validator((d) => z.object({ storeId: z.string().uuid().nullish() }).default({}).parse(d ?? {}))
+  .handler(({ context, data }) => getAttentionCounts(context.userId, data.storeId ?? null));
 
 export const setOrderArchivedFn = createServerFn({ method: "POST" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])

@@ -12,6 +12,7 @@ describe.skipIf(!DB_URL)("database privilege audit (real PostgreSQL)", () => {
 
   const BROWSER_CALLABLE = [
     "_current_doctor_id",
+    "_my_store_ids",
     "current_user_role",
     "has_at_least_role",
     "has_role",

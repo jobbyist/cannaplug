@@ -13,7 +13,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
       then: (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) =>
         Promise.resolve({ data: rows, error: null }).then(ok, bad),
     };
-    for (const m of ["select", "order", "limit", "in", "lt", "gt", "eq"]) q[m] = () => q;
+    for (const m of ["select", "order", "limit", "in", "lt", "gt", "eq", "or"]) q[m] = () => q;
     q["is"] = (col: string, v: unknown) => {
       if (table === "orders") h.orderFilters.push([col, v]);
       return q;
@@ -51,6 +51,8 @@ beforeEach(() => {
   h.orderFilters.length = 0;
   h.rpc.mockImplementation(async (name: string) => {
     if (name === "admin_overview") return { data: overview, error: null };
+    if (name === "_resolve_stores") return { data: ["store-main"], error: null };
+    if (name === "_default_store_id") return { data: "store-main", error: null };
     if (name === "admin_attention_counts")
       return {
         data: { low_stock: 3, orders_to_pack: 1, id_checks: 0, variances: 2, eft_waiting: 2 },
@@ -81,7 +83,10 @@ describe("the overview numbers come from the database, not from app-side sums", 
   });
 
   it("survives an empty database", async () => {
-    h.rpc.mockImplementation(async () => ({ data: {}, error: null }));
+    h.rpc.mockImplementation(async (name: string) => ({
+      data: name === "_resolve_stores" ? ["store-main"] : {},
+      error: null,
+    }));
     const d = await getAdminDashboard("staff-1");
     expect(d.stats.revenue.allTime).toEqual({ pos: 0, online: 0, total: 0 });
     expect(d.salesOverview).toEqual([]);
@@ -92,7 +97,7 @@ describe("the overview numbers come from the database, not from app-side sums", 
     h.rpc.mockImplementation(async (name: string) =>
       name === "admin_overview"
         ? { data: null, error: new Error("boom") }
-        : { data: {}, error: null },
+        : { data: name === "_resolve_stores" ? ["store-main"] : {}, error: null },
     );
     await expect(getAdminDashboard("staff-1")).rejects.toThrow("boom");
   });
