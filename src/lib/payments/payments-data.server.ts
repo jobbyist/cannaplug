@@ -349,7 +349,11 @@ export async function setManualFxRate(userId: string, rate: number, validHours: 
 
 export async function listAuditEvents(
   userId: string,
-  filter: { actionPrefix?: string | undefined; limit?: number | undefined; storeId?: string | null | undefined },
+  filter: {
+    actionPrefix?: string | undefined;
+    limit?: number | undefined;
+    storeId?: string | null | undefined;
+  },
 ) {
   await assertRole(userId, "manager");
   const { auditScopeFilter } = await import("@/lib/stores.server");

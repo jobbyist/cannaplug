@@ -56,7 +56,12 @@ export const adminSearchFn = createServerFn({ method: "GET" })
 
 export const getAdminDashboardFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .validator((d) => z.object({ storeId: z.string().uuid().nullish() }).default({}).parse(d ?? {}))
+  .validator((d) =>
+    z
+      .object({ storeId: z.string().uuid().nullish() })
+      .default({})
+      .parse(d ?? {}),
+  )
   .handler(({ context, data }) => getAdminDashboard(context.userId, data.storeId ?? null));
 
 export const listAdminOrdersFn = createServerFn({ method: "GET" })
@@ -264,7 +269,12 @@ export const setCustomerUsernameFn = createServerFn({ method: "POST" })
 
 export const getAttentionCountsFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .validator((d) => z.object({ storeId: z.string().uuid().nullish() }).default({}).parse(d ?? {}))
+  .validator((d) =>
+    z
+      .object({ storeId: z.string().uuid().nullish() })
+      .default({})
+      .parse(d ?? {}),
+  )
   .handler(({ context, data }) => getAttentionCounts(context.userId, data.storeId ?? null));
 
 export const setOrderArchivedFn = createServerFn({ method: "POST" })
@@ -285,7 +295,12 @@ export const setOrderArchivedFn = createServerFn({ method: "POST" })
 
 export const listFulfilmentQueueFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .validator((d) => z.object({ storeId: z.string().uuid().nullish() }).default({}).parse(d ?? {}))
+  .validator((d) =>
+    z
+      .object({ storeId: z.string().uuid().nullish() })
+      .default({})
+      .parse(d ?? {}),
+  )
   .handler(({ context, data }) => listFulfilmentQueue(context.userId, data.storeId ?? null));
 
 export const listStoreProductsFn = createServerFn({ method: "GET" }).handler(() =>

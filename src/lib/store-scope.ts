@@ -35,19 +35,27 @@ export function useStoreScope(enabled = true) {
         // A remembered store the person no longer works at is dropped.
         const cur = read();
         if (cur && !s.some((x) => x.id === cur)) {
-          try { window.localStorage.removeItem(KEY); } catch { /* ignore */ }
+          try {
+            window.localStorage.removeItem(KEY);
+          } catch {
+            /* ignore */
+          }
           setStoreIdState(null);
         }
       })
       .catch(() => {});
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [enabled]);
 
   const setStoreId = useCallback((id: string | null) => {
     try {
       if (id) window.localStorage.setItem(KEY, id);
       else window.localStorage.removeItem(KEY);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     window.dispatchEvent(new Event(EVENT));
   }, []);
 

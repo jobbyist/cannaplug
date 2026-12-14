@@ -1,5 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DB_URL, asUser, attempt, connect, failedWith, key, mkMember, mkProduct, mkUser, placeOrder, receive, rpc, uid, val, type Sql } from "./helpers";
+import {
+  DB_URL,
+  asUser,
+  attempt,
+  connect,
+  failedWith,
+  key,
+  mkMember,
+  mkProduct,
+  mkUser,
+  placeOrder,
+  receive,
+  rpc,
+  uid,
+  val,
+  type Sql,
+} from "./helpers";
 
 /** Second store, part 2 (20261214002000) — real PostgreSQL: alerts, notices and the audit log are kept per store. */
 describe.skipIf(!DB_URL)("multi-store alerts, notices and audit log (real PostgreSQL)", () => {
@@ -13,14 +29,31 @@ describe.skipIf(!DB_URL)("multi-store alerts, notices and audit log (real Postgr
   const tag = uid().slice(0, 8);
   const arr = (xs: string[]) => `{${xs.join(",")}}`;
   const sees = (user: string) =>
-    asUser(sql, user, (tx) => tx`SELECT source_key, store_id, title FROM public.team_notifications WHERE status = 'published'`);
+    asUser(
+      sql,
+      user,
+      (tx) =>
+        tx`SELECT source_key, store_id, title FROM public.team_notifications WHERE status = 'published'`,
+    );
 
   beforeAll(async () => {
     sql = connect(10);
     admin = await mkUser(sql, "admin");
     manager = await mkUser(sql, "manager");
     main = await val(sql`SELECT id FROM public.stores WHERE code = 'main'`);
-    const saved = await rpc(sql, "admin_store_save", admin, null, `s2-${tag}`, `Store Two ${tag}`, null, null, null, true, key("st"));
+    const saved = await rpc(
+      sql,
+      "admin_store_save",
+      admin,
+      null,
+      `s2-${tag}`,
+      `Store Two ${tag}`,
+      null,
+      null,
+      null,
+      true,
+      key("st"),
+    );
     store2 = saved.id;
     s2Mgr = await mkUser(sql, "manager");
     s2Budtender = await mkUser(sql, "budtender");
@@ -43,16 +76,22 @@ describe.skipIf(!DB_URL)("multi-store alerts, notices and audit log (real Postgr
     await sql`UPDATE public.orders SET status = 'confirmed' WHERE id = ${o1.orderId}`;
     await sql`SELECT public.team_alerts_refresh()`;
 
-    const s2Alert = await val(sql`SELECT store_id FROM public.team_notifications WHERE source_key = ${`alert:orders-to-pack:s2-${tag}`}`);
+    const s2Alert = await val(
+      sql`SELECT store_id FROM public.team_notifications WHERE source_key = ${`alert:orders-to-pack:s2-${tag}`}`,
+    );
     expect(s2Alert).toBe(store2);
-    const mainAlert = await val(sql`SELECT store_id FROM public.team_notifications WHERE source_key = 'alert:orders-to-pack'`);
+    const mainAlert = await val(
+      sql`SELECT store_id FROM public.team_notifications WHERE source_key = 'alert:orders-to-pack'`,
+    );
     expect(mainAlert).toBe(main);
 
     const s2Sees = (await sees(s2Mgr)).map((r) => r["source_key"]);
     expect(s2Sees).toContain(`alert:orders-to-pack:s2-${tag}`);
     expect(s2Sees).not.toContain("alert:orders-to-pack");
     const adminSees = (await sees(admin)).map((r) => r["source_key"]);
-    expect(adminSees).toEqual(expect.arrayContaining(["alert:orders-to-pack", `alert:orders-to-pack:s2-${tag}`]));
+    expect(adminSees).toEqual(
+      expect.arrayContaining(["alert:orders-to-pack", `alert:orders-to-pack:s2-${tag}`]),
+    );
   });
 
   it("attention counts are limited to the store asked for, and refused for a store the staff member does not work at", async () => {
@@ -67,20 +106,26 @@ describe.skipIf(!DB_URL)("multi-store alerts, notices and audit log (real Postgr
   });
 
   it("alert titles name the store once more than one store is open", async () => {
-    const t = await val(sql`SELECT title FROM public.team_notifications WHERE source_key = 'alert:orders-to-pack'`);
+    const t = await val(
+      sql`SELECT title FROM public.team_notifications WHERE source_key = 'alert:orders-to-pack'`,
+    );
     expect(t).toContain("·");
   });
 
   it("a shop-wide notice (no store) is read by every store; a store notice only by that store's staff", async () => {
-    const [n] = await sql`INSERT INTO public.team_notifications (title, body, kind, min_role, status, published_at, store_id)
+    const [n] =
+      await sql`INSERT INTO public.team_notifications (title, body, kind, min_role, status, published_at, store_id)
       VALUES (${`Only Store Two ${tag}`}, 'x', 'update', 'budtender', 'published', now(), ${store2}) RETURNING id`;
-    const [g] = await sql`INSERT INTO public.team_notifications (title, body, kind, min_role, status, published_at)
+    const [g] =
+      await sql`INSERT INTO public.team_notifications (title, body, kind, min_role, status, published_at)
       VALUES (${`Everyone ${tag}`}, 'x', 'update', 'budtender', 'published', now()) RETURNING id`;
     const mainStaff = await mkUser(sql, "budtender");
     const mainSees = (await sees(mainStaff)).map((r) => r["title"]);
     expect(mainSees).toContain(`Everyone ${tag}`);
     expect(mainSees).not.toContain(`Only Store Two ${tag}`);
-    expect((await sees(s2Budtender)).map((r) => r["title"])).toEqual(expect.arrayContaining([`Only Store Two ${tag}`, `Everyone ${tag}`]));
+    expect((await sees(s2Budtender)).map((r) => r["title"])).toEqual(
+      expect.arrayContaining([`Only Store Two ${tag}`, `Everyone ${tag}`]),
+    );
     expect(n && g).toBeTruthy();
   });
 

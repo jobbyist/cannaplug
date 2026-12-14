@@ -15,7 +15,11 @@ const REFRESH_MS = 60_000;
  * What needs a person right now (for the sidebar badges). Re-read every minute, whenever the tab comes back into
  * view, and whenever `signal` changes (the team notifications changing is a good hint that something moved).
  */
-export function useAttentionCounts(enabled: boolean, signal: unknown = 0, storeId: string | null = null) {
+export function useAttentionCounts(
+  enabled: boolean,
+  signal: unknown = 0,
+  storeId: string | null = null,
+) {
   const [counts, setCounts] = useState<AttentionCounts>(NO_ATTENTION);
   const load = useCallback(async () => {
     try {

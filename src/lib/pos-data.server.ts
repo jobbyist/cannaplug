@@ -877,7 +877,13 @@ export async function adjustStock(
 
 export async function upsertDrawer(
   userId: string,
-  input: { drawerId: string | null; name: string; location: string | null; isActive: boolean; storeId?: string | null },
+  input: {
+    drawerId: string | null;
+    name: string;
+    location: string | null;
+    isActive: boolean;
+    storeId?: string | null;
+  },
 ) {
   return unwrap(
     await supabaseAdmin.rpc("pos_upsert_drawer", {

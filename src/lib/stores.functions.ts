@@ -20,7 +20,13 @@ export const listPublicStoresFn = createServerFn({ method: "GET" }).handler(asyn
     .eq("is_active", true)
     .order("sort_order");
   if (error) throw error;
-  return (data ?? []) as unknown as { id: string; code: string; name: string; address: string | null; hours: string | null }[];
+  return (data ?? []) as unknown as {
+    id: string;
+    code: string;
+    name: string;
+    address: string | null;
+    hours: string | null;
+  }[];
 });
 
 /** Admin: staff with the stores they work at, for the Stores screen. */
@@ -28,10 +34,16 @@ export const listStaffStoresFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin.rpc("admin_staff_stores_list", { p_actor: context.userId });
+    const { data, error } = await supabaseAdmin.rpc("admin_staff_stores_list", {
+      p_actor: context.userId,
+    });
     if (error) throw error;
     return (data ?? []) as unknown as {
-      user_id: string; email: string; full_name: string | null; role: string; store_ids: string[];
+      user_id: string;
+      email: string;
+      full_name: string | null;
+      role: string;
+      store_ids: string[];
     }[];
   });
 
@@ -48,8 +60,14 @@ export const listAllStoresFn = createServerFn({ method: "GET" })
       .order("sort_order");
     if (error) throw error;
     return (data ?? []) as unknown as {
-      id: string; code: string; name: string; address: string | null; phone: string | null;
-      hours: string | null; is_active: boolean; is_default: boolean;
+      id: string;
+      code: string;
+      name: string;
+      address: string | null;
+      phone: string | null;
+      hours: string | null;
+      is_active: boolean;
+      is_default: boolean;
     }[];
   });
 
@@ -72,9 +90,15 @@ export const saveStoreFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_store_save", {
-      p_actor: context.userId, p_id: data.id, p_code: data.code, p_name: data.name,
-      p_address: data.address ?? null, p_phone: data.phone ?? null, p_hours: data.hours ?? null,
-      p_is_active: data.isActive, p_key: data.key,
+      p_actor: context.userId,
+      p_id: data.id,
+      p_code: data.code,
+      p_name: data.name,
+      p_address: data.address ?? null,
+      p_phone: data.phone ?? null,
+      p_hours: data.hours ?? null,
+      p_is_active: data.isActive,
+      p_key: data.key,
     });
     if (error) throw error;
     return { ok: true };
@@ -94,7 +118,10 @@ export const setStaffStoresFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_staff_store_set", {
-      p_actor: context.userId, p_user: data.targetUserId, p_store_ids: data.storeIds, p_key: data.key,
+      p_actor: context.userId,
+      p_user: data.targetUserId,
+      p_store_ids: data.storeIds,
+      p_key: data.key,
     });
     if (error) throw error;
     return { ok: true };
@@ -115,7 +142,11 @@ export const setCustomerStoreFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_set_customer_store", {
-      p_actor: context.userId, p_user: data.targetUserId, p_store: data.storeId, p_reason: data.reason, p_key: data.key,
+      p_actor: context.userId,
+      p_user: data.targetUserId,
+      p_store: data.storeId,
+      p_reason: data.reason,
+      p_key: data.key,
     });
     if (error) throw error;
     return { ok: true };

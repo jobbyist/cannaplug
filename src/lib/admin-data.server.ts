@@ -345,7 +345,10 @@ type OverviewJson = {
   counts?: Record<string, unknown>;
 };
 
-export async function getAdminDashboard(userId: string, storeId?: string | null): Promise<AdminDashboard> {
+export async function getAdminDashboard(
+  userId: string,
+  storeId?: string | null,
+): Promise<AdminDashboard> {
   const role = await assertRole(userId, "budtender");
   const storeIds = await resolveStoreScope(userId, storeId);
   // All sums, days and rankings are worked out inside the database (no row caps, South African days).
@@ -419,7 +422,10 @@ export type AttentionCounts = {
   eft_waiting: number;
 };
 
-export async function getAttentionCounts(userId: string, storeId?: string | null): Promise<AttentionCounts> {
+export async function getAttentionCounts(
+  userId: string,
+  storeId?: string | null,
+): Promise<AttentionCounts> {
   await assertRole(userId, "budtender");
   const { data, error } = await supabaseAdmin.rpc("admin_attention_counts", {
     p_actor: userId,
