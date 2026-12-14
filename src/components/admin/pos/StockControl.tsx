@@ -3,6 +3,7 @@ import { Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adjustStockFn, listBatchesFn, receiveStockFn } from "@/lib/pos.functions";
+import { getStoredStoreId } from "@/lib/store-scope";
 import { centsToAmount, createKeyStore, parseCents, type CatalogItem } from "./pos-logic";
 import { cleanQtyInput, formatQty, parseQty, roundQty } from "@/lib/qty";
 
@@ -99,7 +100,13 @@ function ReceiveForm({
       notes: null,
     };
     try {
-      await receiveStockFn({ data: { ...body, key: keys.current.keyFor(JSON.stringify(body)) } });
+      await receiveStockFn({
+        data: {
+          ...body,
+          storeId: getStoredStoreId(),
+          key: keys.current.keyFor(JSON.stringify(body)),
+        },
+      });
       keys.current.reset();
       setDone(`Received ${qty} units into batch ${body.batchCode}.`);
       setQuantity("");
@@ -199,7 +206,9 @@ function AdjustForm({
     setBatches([]);
     if (!pid) return;
     try {
-      setBatches((await listBatchesFn({ data: { productId: pid } })) as Batch[]);
+      setBatches(
+        (await listBatchesFn({ data: { productId: pid, storeId: getStoredStoreId() } })) as Batch[],
+      );
     } catch (e) {
       setError(errMsg(e));
     }

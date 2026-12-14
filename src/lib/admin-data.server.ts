@@ -4,7 +4,13 @@ import { saleProblem } from "@/lib/sale-price";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { productImageUrl } from "@/lib/product-image-url.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { assertOrderInScope, auditScopeFilter, resolveStoreScope } from "@/lib/stores.server";
+import {
+  assertOrderInScope,
+  auditScopeFilter,
+  availabilityAcrossOpenStores,
+  availabilityForStores,
+  resolveStoreScope,
+} from "@/lib/stores.server";
 
 export type AdminOrderStatus =
   | "awaiting_payment"
@@ -270,13 +276,9 @@ async function loadOrders({
   return hydrateOrders(data ?? []);
 }
 
-async function loadInventory(): Promise<InventorySummary[]> {
-  // Read model over the single inventory engine: on hand, held (online reservations) and available.
-  const { data, error } = await supabaseAdmin
-    .from("inventory_availability")
-    .select("product_id,on_hand,held,available,batches")
-    .gt("batches", 0);
-  if (error) throw error;
+async function loadInventory(storeIds: string[]): Promise<InventorySummary[]> {
+  // Read model over the single inventory engine: on hand, held (online reservations) and available, for the stores in view.
+  const data = (await availabilityForStores(storeIds)).filter((r) => r.batches > 0);
 
   // View columns are nullable in generated types; normalise once here.
   const rows = (data ?? []).flatMap((row) =>
@@ -354,7 +356,7 @@ export async function getAdminDashboard(
   // All sums, days and rankings are worked out inside the database (no row caps, South African days).
   const [orders, inventory, activity, overview, attention, cart] = await Promise.all([
     loadOrders({ limit: 8, storeIds }),
-    loadInventory(),
+    loadInventory(storeIds),
     loadActivity(userId, storeId ?? null),
     supabaseAdmin.rpc("admin_overview", { p_actor: userId, p_store: storeId ?? null } as never),
     supabaseAdmin.rpc("admin_attention_counts", { p_actor: userId, p_store: storeId ?? null }),
@@ -868,8 +870,8 @@ export async function listStoreProducts() {
     rows.push(...(data ?? []));
     if ((data ?? []).length < PAGE) break;
   }
-  const stock = await supabaseAdmin.from("inventory_availability").select("product_id,available");
-  const available = new Map((stock.data ?? []).map((s) => [s.product_id, Number(s.available)]));
+  const stock = await availabilityAcrossOpenStores();
+  const available = new Map(stock.map((s) => [s.product_id, Number(s.available)]));
   return rows.map((p) => ({
     ...p,
     price_rand: Number(p.price_rand),
@@ -907,10 +909,10 @@ export async function getHomeCatalogue() {
       )
       .eq("is_active", true)
       .eq("sell_online", true),
-    supabaseAdmin.from("inventory_availability").select("product_id,available"),
+    availabilityAcrossOpenStores(),
   ]);
   if (error) throw error;
-  const available = new Map((stock.data ?? []).map((s) => [s.product_id, Number(s.available)]));
+  const available = new Map(stock.map((s) => [s.product_id, Number(s.available)]));
   const products = (data ?? []).map((p) => ({
     id: p.id,
     slug: p.slug,

@@ -48,9 +48,11 @@ export const listCheckoutAddressesFn = createServerFn({ method: "GET" })
 
 export const quoteCheckoutFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d) => z.object({ items, deliveryMethod }).parse(d))
+  .validator((d) =>
+    z.object({ items, deliveryMethod, storeId: uuid.nullable().optional() }).parse(d),
+  )
   .handler(({ context, data }) =>
-    run(() => quoteCheckout(context.userId, data.items, data.deliveryMethod)),
+    run(() => quoteCheckout(context.userId, data.items, data.deliveryMethod, data.storeId ?? null)),
   );
 
 export const placeOrderFn = createServerFn({ method: "POST" })
@@ -71,6 +73,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
         expectedTotal: z.number().nonnegative().max(10_000_000),
         notes: z.string().trim().max(500).nullable(),
         key: z.string().min(8).max(120),
+        storeId: uuid.nullable().optional(),
       })
       .parse(d),
   )

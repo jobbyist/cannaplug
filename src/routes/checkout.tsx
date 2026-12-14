@@ -41,6 +41,7 @@ import {
 } from "@/lib/checkout.functions";
 import { getOnlineMethodsFn, getPaypalRateFn, paymentStatusFn } from "@/lib/payments.functions";
 import { saveAddressFn } from "@/lib/member.functions";
+import { listPublicStoresFn } from "@/lib/stores.functions";
 import { getMyVerificationFn } from "@/lib/verification.functions";
 import { verificationView, type VerificationView } from "@/lib/verification-logic";
 import type { CheckoutQuote, PlacedOrder } from "@/lib/checkout-data.server";
@@ -242,6 +243,19 @@ function CheckoutPage() {
   // How the order reaches the member: delivered to a saved address, or collected in store.
   const [fulfil, setFulfil] = useState<"delivery" | "pickup">("delivery");
 
+  // Which store the order comes from (stock is held there). Only asked when more than one store is open; null = my own store.
+  const [stores, setStores] = useState<{ id: string; name: string; address: string | null }[]>([]);
+  const [storeId, setStoreId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    listPublicStoresFn()
+      .then((s) => live && setStores(s))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
@@ -391,6 +405,7 @@ function CheckoutPage() {
       data: {
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
         deliveryMethod: delivery,
+        storeId,
       },
     })
       .then((q) => !cancelled && setQuote(q as CheckoutQuote))
@@ -401,7 +416,7 @@ function CheckoutPage() {
     };
     // `lines` is represented by cartKey so quantity edits re-quote without refetch loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, delivery, cartKey]);
+  }, [step, delivery, cartKey, storeId]);
 
   const deliveryFee = options.find((o) => o.code === delivery)?.fee_rand ?? null;
   const pickupOption = options.find((o) => o.is_pickup) ?? null;
@@ -456,6 +471,7 @@ function CheckoutPage() {
           expectedTotal: quote.total,
           notes: notes.trim() === "" ? null : notes.trim(),
           key: orderKey.get(),
+          storeId,
         },
       });
       // The cart is only emptied once the server has confirmed the order exists.
@@ -481,6 +497,7 @@ function CheckoutPage() {
             data: {
               items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
               deliveryMethod: delivery,
+              storeId,
             },
           })) as CheckoutQuote,
         );
@@ -635,6 +652,35 @@ function CheckoutPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
+                  {stores.length > 1 && (
+                    <fieldset className="grid gap-2" data-testid="checkout-store">
+                      <legend className="mb-1 text-sm font-medium">Order from which store?</legend>
+                      {stores.map((st) => (
+                        <label
+                          key={st.id}
+                          className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary"
+                        >
+                          <input
+                            type="radio"
+                            name="co-store"
+                            className="mt-1"
+                            checked={storeId === st.id}
+                            onChange={() => setStoreId(st.id)}
+                          />
+                          <span>
+                            <span className="font-medium">{st.name}</span>
+                            {st.address && (
+                              <span className="block text-muted-foreground">{st.address}</span>
+                            )}
+                          </span>
+                        </label>
+                      ))}
+                      <p className="text-xs text-muted-foreground">
+                        Your order is packed from this store's stock and collected there. If you
+                        don't choose, we use the store you signed up with.
+                      </p>
+                    </fieldset>
+                  )}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="grid gap-1.5">
                       <Label htmlFor="co-name">Full name</Label>

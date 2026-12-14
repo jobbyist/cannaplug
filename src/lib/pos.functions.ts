@@ -267,8 +267,10 @@ export const findPosSaleFn = createServerFn({ method: "GET" })
 
 export const listBatchesFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .validator((d) => z.object({ productId: uuid }).parse(d))
-  .handler(({ context, data }) => listBatches(context.userId, data.productId));
+  .validator((d) => z.object({ productId: uuid, storeId: uuid.nullable().optional() }).parse(d))
+  .handler(({ context, data }) =>
+    listBatches(context.userId, data.productId, data.storeId ?? null),
+  );
 
 export const receiveStockFn = createServerFn({ method: "POST" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
@@ -282,6 +284,7 @@ export const receiveStockFn = createServerFn({ method: "POST" })
         unitCost: money.nullable(),
         notes: z.string().max(500).nullable(),
         key: idempotencyKey,
+        storeId: uuid.nullable().optional(),
       })
       .parse(d),
   )

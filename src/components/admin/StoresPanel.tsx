@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   listAllStoresFn,
+  listStorePricesFn,
   listStaffStoresFn,
+  setStorePriceFn,
   saveStoreFn,
   setStaffStoresFn,
 } from "@/lib/stores.functions";
@@ -191,6 +193,104 @@ export function StoresPanel() {
           </div>
         ))}
       </section>
+
+      {(stores.data ?? [])
+        .filter((s) => !s.is_default)
+        .map((s) => (
+          <StorePricesCard key={s.id} storeId={s.id} storeName={s.name} />
+        ))}
     </div>
+  );
+}
+
+/** Manager+: per-store prices. A blank box means the shop price applies at that store. */
+export function StorePricesCard({ storeId, storeName }: { storeId: string; storeName: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["admin", "store-prices", storeId],
+    queryFn: () => listStorePricesFn({ data: { storeId } }),
+  });
+  const [search, setSearch] = useState("");
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const rows = (q.data ?? []).filter((r) =>
+    `${r.name} ${r.category}`.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  const save = async (id: string, raw: string) => {
+    setErr(null);
+    setMsg(null);
+    const price = raw.trim() === "" ? null : Number(raw);
+    if (price !== null && !(price > 0)) {
+      setErr("Enter a price above R0, or leave it blank to use the shop price.");
+      return;
+    }
+    try {
+      await setStorePriceFn({
+        data: { productId: id, storeId, price, key: crypto.randomUUID() },
+      });
+      setMsg(price === null ? "Now using the shop price." : "Price saved for this store.");
+      setEdits((e) => {
+        const { [id]: _drop, ...rest } = e;
+        return rest;
+      });
+      await qc.invalidateQueries({ queryKey: ["admin", "store-prices", storeId] });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "That did not work.");
+    }
+  };
+
+  return (
+    <section className="space-y-3" data-testid="store-prices">
+      <h2 className="text-sm font-bold">Prices at {storeName}</h2>
+      <p className="text-xs text-muted-foreground">
+        Leave a price blank to charge the shop price. A price set here changes only this store's
+        till.
+      </p>
+      <Input
+        aria-label="Search products"
+        placeholder="Search products"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {msg && <p className="text-xs text-primary">{msg}</p>}
+      {err && <p className="text-xs text-destructive">{err}</p>}
+      <div className="divide-y rounded-lg border">
+        {rows.slice(0, 100).map((r) => {
+          const value = edits[r.id] ?? (r.store_price === null ? "" : String(r.store_price));
+          return (
+            <div key={r.id} className="flex items-center gap-2 p-2 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{r.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  Shop price R{r.shop_price.toFixed(2)}
+                </p>
+              </div>
+              <Input
+                aria-label={`Price at ${storeName} for ${r.name}`}
+                className="w-28"
+                inputMode="decimal"
+                placeholder="Shop price"
+                value={value}
+                onChange={(e) => setEdits({ ...edits, [r.id]: e.target.value })}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={edits[r.id] === undefined}
+                onClick={() => void save(r.id, value)}
+              >
+                Save
+              </Button>
+            </div>
+          );
+        })}
+        {rows.length === 0 && (
+          <p className="p-3 text-xs text-muted-foreground">No products found.</p>
+        )}
+      </div>
+    </section>
   );
 }

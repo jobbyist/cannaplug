@@ -4,6 +4,7 @@ import { assertRole } from "@/lib/admin-data.server";
 import type { InventoryRow } from "@/lib/inventory-logic";
 import { productImageUrl } from "@/lib/product-image-url.server";
 import { roundQty } from "@/lib/qty";
+import { availabilityForStores, resolveStoreScope } from "@/lib/stores.server";
 
 /**
  * /admin → Inventory read model and the one product setting it changes (the low-stock alert level).
@@ -12,8 +13,12 @@ import { roundQty } from "@/lib/qty";
 
 const MAX_ROWS = 5000;
 
-export async function listInventory(userId: string): Promise<InventoryRow[]> {
+export async function listInventory(
+  userId: string,
+  storeId: string | null = null,
+): Promise<InventoryRow[]> {
   const role = await assertRole(userId, "budtender");
+  const scope = await resolveStoreScope(userId, storeId);
   const seesCost = role === "manager" || role === "admin";
   const [productsRes, availabilityRes, batchesRes] = await Promise.all([
     supabaseAdmin
@@ -24,21 +29,19 @@ export async function listInventory(userId: string): Promise<InventoryRow[]> {
       .neq("id", CUSTOM_ITEM_PRODUCT_ID)
       .order("name")
       .range(0, MAX_ROWS - 1),
-    supabaseAdmin
-      .from("inventory_availability")
-      .select("product_id,on_hand,held,available,expired,batches")
-      .range(0, MAX_ROWS - 1),
+    availabilityForStores(scope),
     supabaseAdmin
       .from("inventory_batches")
       .select("product_id,expires_at")
+      .in("store_id", scope)
       .gt("qty_on_hand", 0)
       .gt("expires_at", new Date().toISOString())
       .order("expires_at")
       .range(0, MAX_ROWS * 4 - 1),
   ]);
-  for (const r of [productsRes, availabilityRes, batchesRes]) if (r.error) throw r.error;
+  for (const r of [productsRes, batchesRes]) if (r.error) throw r.error;
 
-  const stock = new Map((availabilityRes.data ?? []).map((a) => [a.product_id, a]));
+  const stock = new Map(availabilityRes.map((a) => [a.product_id, a]));
   const archived = await archivedProductIds();
   const nextExpiry = new Map<string, string>();
   for (const b of batchesRes.data ?? [])
@@ -114,12 +117,23 @@ export async function listStockHistory(
   userId: string,
   productId: string,
   limit = 50,
+  storeId: string | null = null,
 ): Promise<StockMovement[]> {
   await assertRole(userId, "budtender");
+  const scope = await resolveStoreScope(userId, storeId);
+  const inScope = await supabaseAdmin
+    .from("inventory_batches")
+    .select("id")
+    .eq("product_id", productId)
+    .in("store_id", scope);
+  if (inScope.error) throw inScope.error;
+  const batchScope = (inScope.data ?? []).map((b) => b.id);
+  if (batchScope.length === 0) return [];
   const { data, error } = await supabaseAdmin
     .from("inventory_ledger")
     .select("id,created_at,movement_type,quantity_delta,reason,batch_id,actor_user_id")
     .eq("product_id", productId)
+    .in("batch_id", batchScope)
     .order("created_at", { ascending: false })
     .limit(Math.min(Math.max(limit, 1), 200));
   if (error) throw error;

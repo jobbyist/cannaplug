@@ -146,7 +146,7 @@ describe.skipIf(!DB_URL)("abandoned order reminders (real PostgreSQL)", () => {
     expect(results.filter((r) => failedWith(r, "pay_in_store_limit"))).toHaveLength(4);
     expect(
       await val(
-        sql`SELECT position('-- pis_lock' IN pg_get_functiondef('public.checkout_place_order(uuid,jsonb,text,text,text,uuid,text,numeric,text,text)'::regprocedure)) > 0`,
+        sql`SELECT position('-- pis_lock' IN pg_get_functiondef('public.checkout_place_order(uuid,jsonb,text,text,text,uuid,text,numeric,text,text,uuid)'::regprocedure)) > 0`,
       ),
     ).toBe(true);
   });

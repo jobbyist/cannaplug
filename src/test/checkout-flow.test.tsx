@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   startPaymentFn: vi.fn(),
   paymentStatusFn: vi.fn(),
   goToCheckout: vi.fn(),
+  listPublicStoresFn: vi.fn(),
 }));
 const EFT = {
   bank: "Test Bank",
@@ -35,6 +36,7 @@ vi.mock("@/lib/checkout.functions", () => ({
   quoteCheckoutFn: mocks.quoteCheckoutFn,
   placeOrderFn: mocks.placeOrderFn,
 }));
+vi.mock("@/lib/stores.functions", () => ({ listPublicStoresFn: mocks.listPublicStoresFn }));
 vi.mock("@/lib/member.functions", () => ({ saveAddressFn: mocks.saveAddressFn }));
 vi.mock("@/lib/payments.functions", () => ({
   getOnlineMethodsFn: mocks.getOnlineMethodsFn,
@@ -122,6 +124,9 @@ describe("checkout end to end (server mocked)", () => {
     Object.values(mocks).forEach((m) => m.mockReset());
     mocks.getOnlineMethodsFn.mockResolvedValue({ card: false, paypal: false, eft: EFT });
     mocks.getPaypalRateFn.mockResolvedValue(null);
+    mocks.listPublicStoresFn.mockResolvedValue([
+      { id: "store-main", code: "main", name: "Cannaplug", address: null, hours: null },
+    ]);
     mocks.listDeliveryOptionsFn.mockResolvedValue([
       {
         code: "standard",
@@ -155,6 +160,48 @@ describe("checkout end to end (server mocked)", () => {
   });
   afterEach(() => cleanup());
 
+  it("lets the member pick the store when two are open, and sends only its id", async () => {
+    const user = userEvent.setup();
+    mocks.listPublicStoresFn.mockResolvedValue([
+      { id: "store-main", code: "main", name: "Cannaplug", address: null, hours: null },
+      {
+        id: "store-2",
+        code: "store-2",
+        name: "Cannaplug Store 2",
+        address: "1 Main Rd",
+        hours: null,
+      },
+    ]);
+    mocks.quoteCheckoutFn.mockResolvedValue(quote({ delivery_fee: 120, total: 320 }));
+    mocks.placeOrderFn.mockResolvedValue({
+      order_id: "o1",
+      order_number: "CP-2609-0043",
+      status: "awaiting_payment",
+      subtotal: 200,
+      delivery_fee: 120,
+      total: 320,
+      payment_method: "eft",
+      hold_minutes: 120,
+    });
+    renderPage();
+    await user.click(screen.getByText("seed"));
+    await user.click(await screen.findByRole("button", { name: /continue/i }));
+    await user.click(await screen.findByLabelText(/Cannaplug Store 2/));
+    await user.clear(await screen.findByLabelText("Full name"));
+    await user.type(screen.getByLabelText("Full name"), "Mia Member");
+    await user.type(screen.getByLabelText("Phone"), "+27 82 000 0000");
+    await screen.findByText(/12 Long Street/);
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await user.click(await screen.findByLabelText(/Discreet delivery/));
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await user.click(await screen.findByRole("button", { name: /place order · R320/i }));
+    await screen.findByText("Order placed");
+    expect(mocks.quoteCheckoutFn).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ storeId: "store-2" }) }),
+    );
+    expect(mocks.placeOrderFn.mock.calls[0]![0].data).toMatchObject({ storeId: "store-2" });
+  });
+
   it("places a real order from server-priced numbers and then clears the cart", async () => {
     const user = userEvent.setup();
     mocks.quoteCheckoutFn.mockResolvedValue(
@@ -176,7 +223,11 @@ describe("checkout end to end (server mocked)", () => {
     // The Payment step shows the SERVER total, not a browser sum (the cart held R1 prices).
     const button = await screen.findByRole("button", { name: /place order · R320/i });
     expect(mocks.quoteCheckoutFn).toHaveBeenLastCalledWith({
-      data: { items: [{ productId: PRODUCT, quantity: 2 }], deliveryMethod: "discreet" },
+      data: {
+        items: [{ productId: PRODUCT, quantity: 2 }],
+        deliveryMethod: "discreet",
+        storeId: null,
+      },
     });
     await user.click(button);
 

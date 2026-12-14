@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { availabilityForStores, resolveStoreScope } from "@/lib/stores.server";
 import { assertRole } from "@/lib/admin-data.server";
 import { assertPosOpen } from "@/lib/commerce-suspension.server";
 import { friendlyPosError, getPosCustomerRewards, posCompleteSale } from "@/lib/pos-data.server";
@@ -77,13 +78,10 @@ export async function getLoyaltyDesk(userId: string, customerId: string): Promis
       .eq("is_active", true)
       .order("name")
       .limit(2000),
-    supabaseAdmin.from("inventory_availability").select("product_id,available"),
+    resolveStoreScope(userId, null).then((ids) => availabilityForStores(ids)),
   ]);
   if (prod.error) throw friendlyPosError(prod.error);
-  if (avail.error) throw friendlyPosError(avail.error);
-  const stock = new Map(
-    (avail.data ?? []).map((a) => [a.product_id as string, Number(a.available)]),
-  );
+  const stock = new Map(avail.map((a) => [a.product_id, Number(a.available)] as const));
 
   return {
     till,

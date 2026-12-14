@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStoredStoreId } from "@/lib/store-scope";
 import {
   AlertTriangle,
   Bell,
@@ -166,6 +167,8 @@ export function InventoryPanel({
   const [filters, setFilters] = useState<InventoryFilters>(DEFAULT_FILTERS);
   const [limit, setLimit] = useState(PAGE);
   const [dialog, setDialog] = useState<DialogState>(null);
+  // Each store has its own stock: reload when the store switcher changes.
+  const storeId = useStoredStoreId();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -177,7 +180,8 @@ export function InventoryPanel({
     } finally {
       setLoading(false);
     }
-  }, [api]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, storeId]);
   useEffect(() => {
     void load();
   }, [load]);

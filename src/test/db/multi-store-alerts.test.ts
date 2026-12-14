@@ -67,6 +67,7 @@ describe.skipIf(!DB_URL)("multi-store alerts, notices and audit log (real Postgr
   it("an order at Store 2 raises 'orders to pack' for Store 2 only; Store 2 staff cannot read the main store's alert", async () => {
     const product = await mkProduct(sql);
     await receive(sql, manager, product, 20);
+    await receive(sql, admin, product, 20, undefined, null, store2);
     const m = await mkMember(sql);
     await sql`UPDATE public.profiles SET signup_store_id = ${store2} WHERE id = ${m}`;
     const { orderId } = await placeOrder(sql, m, [{ product_id: product, quantity: 1 }]);

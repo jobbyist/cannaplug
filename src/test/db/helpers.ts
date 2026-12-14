@@ -83,6 +83,7 @@ export async function receive(
   quantity: number,
   batchCode = `B-${Math.random().toString(36).slice(2, 8)}`,
   expiresAt: Date | null = null,
+  store: string | null = null,
 ): Promise<string> {
   const r = await rpc(
     sql,
@@ -95,6 +96,7 @@ export async function receive(
     null,
     null,
     key("rcv"),
+    store,
   );
   return r.batch_id as string;
 }
@@ -213,6 +215,7 @@ export async function placeOrder(
   sql: Sql,
   customer: string,
   items: { product_id: string; quantity: number }[],
+  store: string | null = null,
 ): Promise<{ orderId: string; total: number }> {
   const r = await rpc(
     sql,
@@ -224,6 +227,7 @@ export async function placeOrder(
     null,
     key("ord"),
     30,
+    store,
   );
   return { orderId: r.order_id as string, total: Number(r.total) };
 }
