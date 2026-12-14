@@ -2301,3 +2301,10 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests run:** `bun run test:db` 863/863 (one billing test is flaky only in the full run and passes alone), app tests 1211/1211, `tsc` and eslint clean, rehearsals pass.
 - **Owner actions:** Store 2 name, address, hours, then switch it on in Admin → Stores; receive Store 2's opening stock (stock take or delivery, with Store 2 chosen in the switcher); set any Store 2 prices; staff change their first-login passwords; confirm which stores Denzel and Tshepang work at; EFT bank details.
 - **Rollback:** run the checkout rollback, then the stock/prices rollback, then redeploy the previous build. Rolling back the stock migration deletes Store 2's stock and prices.
+
+## 14 Dec 2026 — Store follow-ups from the review of #131 (fix/multi-store-checkout-store)
+
+- **Fixed (real bug):** `placeCheckoutOrder` did not pass the chosen store to `checkout_place_order`, so the quote used the chosen store but the order was placed at the customer's own store. It now passes it; a real-Postgres test places an order through `checkout_place_order` at Store 2 and checks the order's store and the stock hold.
+- **Fixed:** the cross-store batch-code check in `receive_stock` ran before the insert, so two stores using the same new code in the same instant could share a batch. It now checks after the insert (the unique index decides). Migration (applied to the hosted project): `20261214006000_receive_stock_code_race` (mirror `drizzle/migrations/0096_receive_stock_code_race.sql`; rollback `supabase/rollbacks/20261214006000_receive_stock_code_race_rollback.sql`; rehearsal `scripts/rollback-rehearsal-receive-stock-code-race.sh`).
+- **Checked, no change:** `order_set_collection_store` only accepting the order's own store is intended (the store is fixed when the order is placed). `_stock_store` is `STABLE` but only raises; it has no side effects, so caching within one query cannot let a caller through.
+- **Tests run:** DB suite 864/864, tsc and eslint clean.

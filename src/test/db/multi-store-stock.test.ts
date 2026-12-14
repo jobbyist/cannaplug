@@ -249,6 +249,48 @@ describe.skipIf(!DB_URL)(
       expect(g).toBe(false);
     });
 
+    it("the checkout the website uses (checkout_place_order) holds stock at the chosen store", async () => {
+      const p = await mkProduct(sql, 70);
+      await receive(sql, mainMgr, p, 5);
+      await receive(sql, s2Mgr, p, 5, undefined, null, store2);
+      const m = await mkMember(sql);
+      const address = (
+        await rpc(
+          sql,
+          "member_save_address",
+          m,
+          null,
+          { label: "Home", line1: "1 Test Rd", city: "Pretoria" },
+          false,
+        )
+      ).id as string;
+      const items = [{ product_id: p, quantity: 2 }];
+      const quote = await rpc(sql, "checkout_quote_for", m, items, "standard", store2);
+      const order = await rpc(
+        sql,
+        "checkout_place_order",
+        m,
+        items,
+        "Test Member",
+        "+27 82 000 0000",
+        "standard",
+        address,
+        "eft",
+        quote.total,
+        null,
+        key("co"),
+        store2,
+      );
+      const row = await sql`SELECT store_id FROM public.orders WHERE id = ${order.order_id}`;
+      expect(row[0]!["store_id"]).toBe(store2);
+      const held = (st: string) =>
+        val<number>(
+          sql`SELECT COALESCE(SUM(qty_held),0)::float FROM public.inventory_batches WHERE product_id = ${p} AND store_id = ${st}`,
+        );
+      expect(await held(store2)).toBe(2);
+      expect(await held(main)).toBe(0);
+    });
+
     it("the checkout quote and the placed order both use the chosen store's stock", async () => {
       const p = await mkProduct(sql, 55);
       await receive(sql, mainMgr, p, 5);
