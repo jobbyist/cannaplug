@@ -63,7 +63,7 @@ beforeEach(() => {
 describe("the overview numbers come from the database, not from app-side sums", () => {
   it("maps revenue (till + online), SAST chart days, best sellers and counts", async () => {
     const d = await getAdminDashboard("staff-1");
-    expect(h.rpc).toHaveBeenCalledWith("admin_overview", { p_actor: "staff-1" });
+    expect(h.rpc).toHaveBeenCalledWith("admin_overview", { p_actor: "staff-1", p_store: null });
     expect(d.stats.revenue.today).toEqual({ pos: 120.5, online: 80, total: 200.5 });
     expect(d.stats.revenue.week.total).toBe(1500.25);
     expect(d.stats.revenue.month.total).toBe(6000);
@@ -139,6 +139,7 @@ describe("attention counts, customers and archiving go through the database func
       p_search: "thandi",
       p_limit: 25,
       p_offset: 50,
+      p_store: null,
     });
     expect(page.total).toBe(61);
     expect(page.rows[0]).toMatchObject({ order_count: 2, spend_rand: 99.5 });
@@ -148,6 +149,7 @@ describe("attention counts, customers and archiving go through the database func
       p_search: null,
       p_limit: 25,
       p_offset: 0,
+      p_store: null,
     });
   });
 

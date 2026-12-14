@@ -56,7 +56,7 @@ export function StoresPanel() {
   const toggleStaff = (userId: string, current: string[], storeId: string) => {
     const next = current.includes(storeId) ? current.filter((x) => x !== storeId) : [...current, storeId];
     if (next.length === 0) return setErr("A staff member must work at at least one store.");
-    void run(() => setStaffStoresFn({ data: { userId, storeIds: next, key: crypto.randomUUID() } }), "Staff stores updated.");
+    void run(() => setStaffStoresFn({ data: { targetUserId: userId, storeIds: next, key: crypto.randomUUID() } }), "Staff stores updated.");
   };
 
   return (

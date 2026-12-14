@@ -85,7 +85,7 @@ export const setStaffStoresFn = createServerFn({ method: "POST" })
   .validator((d) =>
     z
       .object({
-        userId: z.string().uuid(),
+        targetUserId: z.string().uuid(),
         storeIds: z.array(z.string().uuid()).min(1).max(20),
         key: z.string().min(8).max(100),
       })
@@ -94,7 +94,7 @@ export const setStaffStoresFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_staff_store_set", {
-      p_actor: context.userId, p_user: data.userId, p_store_ids: data.storeIds, p_key: data.key,
+      p_actor: context.userId, p_user: data.targetUserId, p_store_ids: data.storeIds, p_key: data.key,
     });
     if (error) throw error;
     return { ok: true };
@@ -105,7 +105,7 @@ export const setCustomerStoreFn = createServerFn({ method: "POST" })
   .validator((d) =>
     z
       .object({
-        userId: z.string().uuid(),
+        targetUserId: z.string().uuid(),
         storeId: z.string().uuid(),
         reason: z.string().trim().min(3).max(200),
         key: z.string().min(8).max(100),
@@ -115,7 +115,7 @@ export const setCustomerStoreFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_set_customer_store", {
-      p_actor: context.userId, p_user: data.userId, p_store: data.storeId, p_reason: data.reason, p_key: data.key,
+      p_actor: context.userId, p_user: data.targetUserId, p_store: data.storeId, p_reason: data.reason, p_key: data.key,
     });
     if (error) throw error;
     return { ok: true };
