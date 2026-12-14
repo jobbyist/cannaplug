@@ -141,6 +141,7 @@ describe.skipIf(!DB_URL)("multi-store (real PostgreSQL)", () => {
   it("the search box, overview and orders are limited to the staff member's store", async () => {
     const product = await mkProduct(sql, 80);
     await receive(sql, admin, product, 20);
+    await receive(sql, admin, product, 20, undefined, null, store2);
     const o1 = await placeOrder(sql, mainMember, [{ product_id: product, quantity: 1 }]);
     const o2 = await placeOrder(sql, store2Member, [{ product_id: product, quantity: 1 }]);
     expect(await val(sql`SELECT store_id FROM public.orders WHERE id = ${o1.orderId}`)).toBe(main);
@@ -175,8 +176,17 @@ describe.skipIf(!DB_URL)("multi-store (real PostgreSQL)", () => {
     const product = await mkProduct(sql, 60);
     await receive(sql, admin, product, 10);
     const o = await placeOrder(sql, mainMember, [{ product_id: product, quantity: 1 }]);
-    await rpc(sql, "order_set_collection_store", mainMember, o.orderId, store2, key("cs"));
-    expect(await val(sql`SELECT store_id FROM public.orders WHERE id = ${o.orderId}`)).toBe(store2);
+    // The stock is already held at the order's store, so the store cannot move.
+    expect(
+      failedWith(
+        await attempt(
+          rpc(sql, "order_set_collection_store", mainMember, o.orderId, store2, key("cs")),
+        ),
+        "invalid_state",
+      ),
+    ).toBe(true);
+    await rpc(sql, "order_set_collection_store", mainMember, o.orderId, main, key("cs"));
+    expect(await val(sql`SELECT store_id FROM public.orders WHERE id = ${o.orderId}`)).toBe(main);
     // Someone else's order is not found.
     expect(
       failedWith(
@@ -269,7 +279,7 @@ describe.skipIf(!DB_URL)("multi-store (real PostgreSQL)", () => {
     expect(s.session_id).toBeTruthy();
     // A sale at that till is tagged with the till's store.
     const product = await mkProduct(sql, 25);
-    await receive(sql, admin, product, 5);
+    await receive(sql, admin, product, 5, undefined, null, store2);
     const made = await sell(
       sql,
       store2Staff,
@@ -451,18 +461,29 @@ describe.skipIf(!DB_URL)("multi-store (real PostgreSQL)", () => {
   it("a customer's order count and spend show only orders from the stores the viewer can see", async () => {
     const product = await mkProduct(sql, 40);
     await receive(sql, admin, product, 5);
-    const o = await placeOrder(sql, store2Member, [{ product_id: product, quantity: 1 }]);
-    await sql`UPDATE public.orders SET status = 'completed' WHERE id = ${o.orderId}`;
+    await receive(sql, admin, product, 5, undefined, null, store2);
+    const atMain = await placeOrder(
+      sql,
+      store2Member,
+      [{ product_id: product, quantity: 1 }],
+      main,
+    );
+    const atStore2 = await placeOrder(
+      sql,
+      store2Member,
+      [{ product_id: product, quantity: 1 }],
+      store2,
+    );
+    for (const id of [atMain.orderId, atStore2.orderId]) {
+      await sql`UPDATE public.orders SET status = 'completed' WHERE id = ${id}`;
+    }
     const row = (r: { rows: { id: string; order_count: number; spend_rand: number }[] }) =>
       r.rows.find((x) => x.id === store2Member);
-    const orderStore = await val(sql`SELECT store_id FROM public.orders WHERE id = ${o.orderId}`);
-    const seenByStore2 = row(await customers(store2Staff));
-    const seenByAdmin = row(await customers(admin));
-    expect(Number(seenByAdmin?.order_count)).toBeGreaterThanOrEqual(1);
-    if (orderStore === main) {
-      expect(Number(seenByStore2?.order_count)).toBe(0);
-      expect(Number(seenByStore2?.spend_rand)).toBe(0);
-    }
+    // Store 2 staff and an admin looking at Store 2 count only the Store 2 order; an admin looking at every store counts both.
+    expect(Number(row(await customers(store2Staff))?.order_count)).toBe(1);
+    expect(Number(row(await customers(admin, store2))?.order_count)).toBe(1);
+    expect(Number(row(await customers(admin))?.order_count)).toBe(2);
+    expect(Number(row(await customers(store2Staff))?.spend_rand)).toBe(40);
   });
 
   it("mutation check: without the store filter the customer list would leak the other store's members", async () => {

@@ -28,7 +28,8 @@ const qty = z.number().refine(isTenths, "Use at most one decimal place");
 
 export const getStockTakeFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(({ context }) => getStockTake(context.userId));
+  .validator((d) => z.object({ storeId: uuid.nullable().optional() }).optional().parse(d))
+  .handler(({ context, data }) => getStockTake(context.userId, data?.storeId ?? null));
 
 export const startStockTakeFn = createServerFn({ method: "POST" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
@@ -38,6 +39,7 @@ export const startStockTakeFn = createServerFn({ method: "POST" })
         note: z.string().trim().max(300).nullable(),
         category: z.string().trim().min(1).max(80).nullable(),
         key,
+        storeId: uuid.nullable().optional(),
       })
       .parse(d),
   )
@@ -89,6 +91,7 @@ export const quickAdjustStockFn = createServerFn({ method: "POST" })
         delta: qty.refine((n) => n !== 0 && Math.abs(n) <= 100_000, "Invalid quantity"),
         reason: z.string().trim().min(3).max(300),
         key,
+        storeId: uuid.nullable().optional(),
       })
       .parse(d),
   )
@@ -119,6 +122,7 @@ export const receiveDeliveryFn = createServerFn({ method: "POST" })
           .min(1)
           .max(200),
         key,
+        storeId: uuid.nullable().optional(),
       })
       .parse(d),
   )

@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertRole } from "@/lib/admin-data.server";
 import { assertPosOpen } from "@/lib/commerce-suspension.server";
 import { endExpiredSales } from "@/lib/sale-expiry.server";
-import { resolveStoreScope } from "@/lib/stores.server";
+import { availabilityForStores, resolveStoreScope, resolveWriteStore } from "@/lib/stores.server";
 
 /**
  * POS data layer. Every mutation goes through a SECURITY DEFINER PostgreSQL function that
@@ -259,7 +259,7 @@ export async function getPosOverview(userId: string) {
   await endExpiredSales(userId);
 
   const storeIds = await resolveStoreScope(userId, null);
-  const [drawersRes, openRes, availabilityRes, productsRes] = await Promise.all([
+  const [drawersRes, openRes, productsRes] = await Promise.all([
     supabaseAdmin
       .from("cash_drawers")
       .select("id,name,location,is_active,store_id")
@@ -269,7 +269,6 @@ export async function getPosOverview(userId: string) {
       .from("pos_sessions")
       .select("id,drawer_id,opened_by,opened_at,opening_float")
       .eq("status", "open"),
-    supabaseAdmin.from("inventory_availability").select("product_id,available"),
     supabaseAdmin
       .from("products")
       .select(CATALOG_COLUMNS)
@@ -277,15 +276,19 @@ export async function getPosOverview(userId: string) {
       .order("sort_order")
       .order("name"),
   ]);
-  for (const r of [drawersRes, openRes, availabilityRes, productsRes])
-    if (r.error) throw friendlyPosError(r.error);
-
-  const catalog = toCatalog(productsRes.data ?? [], availabilityRes.data ?? []);
+  for (const r of [drawersRes, openRes, productsRes]) if (r.error) throw friendlyPosError(r.error);
 
   // Only tills at the staff member's stores (a session of their own is always theirs to see).
   const myDrawerIds = new Set((drawersRes.data ?? []).map((d) => d.id));
   const openSessions = (openRes.data ?? []).filter((s) => myDrawerIds.has(s.drawer_id));
   const mySession = openSessions.find((s) => s.opened_by === userId) ?? null;
+
+  // The till sells from its own store, so the stock shown is that store's (or, with no till open, the stores in view).
+  const sessionStore = mySession
+    ? ((drawersRes.data ?? []).find((d) => d.id === mySession.drawer_id)?.store_id ?? null)
+    : null;
+  const stock = await availabilityForStores(sessionStore ? [sessionStore] : storeIds);
+  const catalog = toCatalog(productsRes.data ?? [], stock);
 
   let sales: PosSaleView[] = [];
   let sessionSummary: { salesCount: number; salesTotal: number } | null = null;
@@ -379,6 +382,7 @@ export async function getPosOverview(userId: string) {
       .from("pos_sessions")
       .select("id,drawer_id,closed_at,expected_cash,actual_cash,variance,closed_by,opened_by")
       .eq("approval_status", "pending")
+      .in("drawer_id", [...myDrawerIds])
       .order("closed_at", { ascending: false })
       .limit(20);
     if (error) throw friendlyPosError(error);
@@ -820,12 +824,18 @@ export async function posRefundSale(
   );
 }
 
-export async function listBatches(userId: string, productId: string) {
+export async function listBatches(
+  userId: string,
+  productId: string,
+  storeId: string | null = null,
+) {
   await assertRole(userId, "manager");
+  const scope = await resolveStoreScope(userId, storeId);
   const { data, error } = await supabaseAdmin
     .from("inventory_batches")
-    .select("id,batch_code,qty_on_hand,qty_held,expires_at,received_at")
+    .select("id,batch_code,qty_on_hand,qty_held,expires_at,received_at,store_id")
     .eq("product_id", productId)
+    .in("store_id", scope)
     .order("expires_at", { ascending: true, nullsFirst: false })
     .order("received_at");
   if (error) throw friendlyPosError(error);
@@ -842,8 +852,10 @@ export async function receiveStock(
     unitCost: string | null;
     notes: string | null;
     key: string;
+    storeId?: string | null | undefined;
   },
 ) {
+  const store = await resolveWriteStore(userId, input.storeId);
   return unwrap(
     await supabaseAdmin.rpc("receive_stock", {
       p_actor: userId,
@@ -854,6 +866,7 @@ export async function receiveStock(
       p_unit_cost: input.unitCost === null ? null : Number(input.unitCost),
       p_notes: input.notes,
       p_idempotency_key: input.key,
+      p_store: store,
     }),
   );
 }

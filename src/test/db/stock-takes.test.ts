@@ -276,7 +276,7 @@ describe.skipIf(!DB_URL)("stock takes, quick adjust and deliveries (real Postgre
     for (const role of ["anon", "authenticated"]) {
       const [g] = await sql`SELECT
         has_function_privilege(${role}, 'public.stock_take_post(uuid,uuid,text)', 'EXECUTE') AS post,
-        has_function_privilege(${role}, 'public._stock_move_product(uuid,uuid,numeric,text,text,uuid,text)', 'EXECUTE') AS mv,
+        has_function_privilege(${role}, 'public._stock_move_product(uuid,uuid,numeric,text,text,uuid,text,uuid)', 'EXECUTE') AS mv,
         has_table_privilege(${role}, 'public.stock_take_lines', 'INSERT') AS ins`;
       expect(g).toEqual({ post: false, mv: false, ins: false });
     }
@@ -319,7 +319,7 @@ describe.skipIf(!DB_URL)("stock takes, quick adjust and deliveries (real Postgre
     await sql
       .begin(async (tx) => {
         const [def] = await tx`SELECT pg_get_functiondef(
-          'public._stock_move_product(uuid,uuid,numeric,text,text,uuid,text)'::regprocedure) AS d`;
+          'public._stock_move_product(uuid,uuid,numeric,text,text,uuid,text,uuid)'::regprocedure) AS d`;
         const broken = String(def!["d"]).replace(
           "SELECT b.qty_on_hand - b.qty_held INTO v_avail",
           "SELECT b.qty_on_hand INTO v_avail",

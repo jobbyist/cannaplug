@@ -85,7 +85,12 @@ async function assertMethodAllowed(code: string) {
   if (!data?.is_pickup) throw new MemberError(DELIVERY_PAUSED_MESSAGE);
 }
 
-export async function quoteCheckout(userId: string, items: CheckoutItem[], deliveryMethod: string) {
+export async function quoteCheckout(
+  userId: string,
+  items: CheckoutItem[],
+  deliveryMethod: string,
+  storeId: string | null = null,
+) {
   await assertMethodAllowed(deliveryMethod);
   await endExpiredSales(null);
   return unwrap(
@@ -93,6 +98,7 @@ export async function quoteCheckout(userId: string, items: CheckoutItem[], deliv
       p_user_id: userId,
       p_items: toRpcItems(items),
       p_delivery_method: deliveryMethod,
+      ...(storeId ? { p_store: storeId } : {}),
     }),
   ) as unknown as CheckoutQuote;
 }
@@ -123,6 +129,8 @@ export type PlaceOrderInput = {
   expectedTotal: number;
   notes: string | null;
   key: string;
+  /** The store the order is collected from / stocked from; null = the member's own store. */
+  storeId?: string | null | undefined;
 };
 
 export async function placeCheckoutOrder(userId: string, input: PlaceOrderInput) {

@@ -13,6 +13,22 @@ const read = (): string | null => {
   }
 };
 
+/** The store chosen in the switcher right now (null = all my stores). Used by screens that call the server directly. */
+export const getStoredStoreId = (): string | null =>
+  typeof window === "undefined" ? null : read();
+
+/** Same, but re-renders when the switcher changes. */
+export function useStoredStoreId(): string | null {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    setId(read());
+    const on = () => setId(read());
+    window.addEventListener(EVENT, on);
+    return () => window.removeEventListener(EVENT, on);
+  }, []);
+  return id;
+}
+
 /** The store the admin is looking at: null means "all my stores". Only a light per-browser convenience; the server checks
  * every request against the staff member's real store access. */
 export function useStoreScope(enabled = true) {

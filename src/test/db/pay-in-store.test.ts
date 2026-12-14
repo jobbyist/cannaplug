@@ -297,7 +297,7 @@ describe.skipIf(!DB_URL)("pay in store (real PostgreSQL)", () => {
       )
     ).id as string;
     await withMutation(
-      "public.checkout_place_order(uuid,jsonb,text,text,text,uuid,text,numeric,text,text)",
+      "public.checkout_place_order(uuid,jsonb,text,text,text,uuid,text,numeric,text,text,uuid)",
       "IF NOT (FOUND AND v_option.is_pickup) THEN",
       "IF false THEN",
       async (tx) => {

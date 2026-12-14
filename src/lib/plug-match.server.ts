@@ -4,6 +4,7 @@
  * matched (answers and product ids only, never who). Reserve re-checks the product live; if it has sold out since the
  * card was shown, staff get a recount alert and the card swaps to the next best in-stock match.
  */
+import { availabilityAcrossOpenStores } from "@/lib/stores.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { supabaseQuotaDb } from "@/lib/ai/chat.server";
 import { commerceSuspended } from "@/lib/commerce-suspension.server";
@@ -172,11 +173,10 @@ export async function plugReserve(
       .select("id,name,price_rand,unit,is_active,sell_online,requires_recommendation")
       .eq("id", input.productId)
       .maybeSingle(),
-    supabaseAdmin
-      .from("inventory_availability")
-      .select("available")
-      .eq("product_id", input.productId)
-      .maybeSingle(),
+    availabilityAcrossOpenStores().then((rows) => ({
+      data: rows.find((r) => r.product_id === input.productId) ?? null,
+      error: null as { message: string } | null,
+    })),
   ]);
   if (prod.error) throw new Error(prod.error.message);
   // A failed availability read must never look like "sold out": that would log a false failure and alert staff.

@@ -607,6 +607,7 @@ export type Database = {
           notes: string | null;
           product_id: string;
           received_at: string;
+          store_id: string;
           unit_cost_rand: number | null;
         };
         Insert: {
@@ -620,6 +621,7 @@ export type Database = {
           notes?: string | null;
           product_id: string;
           received_at?: string;
+          store_id?: string;
           unit_cost_rand?: number | null;
         };
         Update: {
@@ -633,6 +635,7 @@ export type Database = {
           notes?: string | null;
           product_id?: string;
           received_at?: string;
+          store_id?: string;
           unit_cost_rand?: number | null;
         };
         Relationships: [];
@@ -1265,6 +1268,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      product_store_prices: {
+        Row: {
+          price_rand: number;
+          product_id: string;
+          store_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          price_rand: number;
+          product_id: string;
+          store_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          price_rand?: number;
+          product_id?: string;
+          store_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       stock_takes: {
         Row: {
           category: string | null;
@@ -1275,6 +1302,7 @@ export type Database = {
           started_at: string;
           started_by: string;
           status: string;
+          store_id: string;
         };
         Insert: {
           category?: string | null;
@@ -1285,6 +1313,7 @@ export type Database = {
           started_at?: string;
           started_by: string;
           status?: string;
+          store_id: string;
         };
         Update: {
           category?: string | null;
@@ -1295,6 +1324,7 @@ export type Database = {
           started_at?: string;
           started_by?: string;
           status?: string;
+          store_id?: string;
         };
         Relationships: [];
       };
@@ -3868,11 +3898,15 @@ export type Database = {
           p_items: Json;
           p_notes: string | null;
           p_payment_method: string;
+          p_store?: string | null;
           p_user_id: string;
         };
         Returns: Json;
       };
-      checkout_quote: { Args: { p_delivery_method: string; p_items: Json }; Returns: Json };
+      checkout_quote: {
+        Args: { p_delivery_method: string; p_items: Json; p_store?: string | null };
+        Returns: Json;
+      };
       username_check: { Args: { p_username: string }; Returns: string };
       username_check_signup: { Args: { p_email: string; p_username: string }; Returns: string };
       member_username_change_state: { Args: { p_user_id: string }; Returns: string };
@@ -3944,7 +3978,12 @@ export type Database = {
         Returns: Json;
       };
       checkout_quote_for: {
-        Args: { p_delivery_method: string; p_items: Json; p_user_id: string };
+        Args: {
+          p_delivery_method: string;
+          p_items: Json;
+          p_store?: string | null;
+          p_user_id: string;
+        };
         Returns: Json;
       };
       pos_customer_search: {
@@ -4052,6 +4091,7 @@ export type Database = {
           p_idempotency_key: string;
           p_items: Json;
           p_notes: string | null;
+          p_store?: string | null;
           p_user_id: string;
         };
         Returns: Json;
@@ -4369,6 +4409,7 @@ export type Database = {
           p_idempotency_key: string;
           p_product_id: string;
           p_reason: string;
+          p_store?: string | null;
         };
         Returns: Json;
       };
@@ -4378,6 +4419,7 @@ export type Database = {
           p_idempotency_key: string;
           p_lines: Json;
           p_reference: string | null;
+          p_store?: string | null;
           p_supplier: string | null;
         };
         Returns: Json;
@@ -4406,6 +4448,7 @@ export type Database = {
           p_category: string | null;
           p_idempotency_key: string;
           p_note: string | null;
+          p_store?: string | null;
         };
         Returns: Json;
       };
@@ -4418,8 +4461,35 @@ export type Database = {
           p_notes: string | null;
           p_product_id: string;
           p_quantity: number;
+          p_store?: string | null;
           p_unit_cost: number | null;
         };
+        Returns: Json;
+      };
+      inventory_availability_for: {
+        Args: { p_stores: string[] };
+        Returns: {
+          available: number;
+          batches: number;
+          consumed: number;
+          expired: number;
+          held: number;
+          on_hand: number;
+          product_id: string;
+        }[];
+      };
+      admin_store_price_set: {
+        Args: {
+          p_actor: string;
+          p_idempotency_key: string;
+          p_price: number | null;
+          p_product: string;
+          p_store: string;
+        };
+        Returns: Json;
+      };
+      admin_store_prices_list: {
+        Args: { p_actor: string; p_store: string };
         Returns: Json;
       };
       purge_old_idempotency_keys: { Args: { p_retain?: string }; Returns: number };

@@ -57,3 +57,49 @@ export async function auditScopeFilter(userId: string, storeId?: string | null):
   if (typeof data === "string" && scope.includes(data)) parts.push("store_id.is.null");
   return parts.join(",");
 }
+
+/** The one store a stock change applies to. A person who works at a single store always gets that store; a person who works
+ * at several (an admin) must have chosen one, so stock never lands in the wrong store by default. The database checks the
+ * access again. */
+export async function resolveWriteStore(userId: string, storeId?: string | null): Promise<string> {
+  const scope = await resolveStoreScope(userId, storeId ?? null);
+  if (scope.length === 0) throw new Error("forbidden: no access to a store");
+  if (!storeId && scope.length > 1) {
+    throw new Error("store_required: choose a store first, using the store switcher at the top");
+  }
+  return scope[0]!;
+}
+
+export type StoreAvailability = {
+  product_id: string;
+  on_hand: number;
+  held: number;
+  available: number;
+  expired: number;
+  batches: number;
+};
+
+/** Stock levels for the given stores, one row per product (summed across the stores when there is more than one). */
+export async function availabilityForStores(storeIds: string[]): Promise<StoreAvailability[]> {
+  const { data, error } = await supabaseAdmin.rpc("inventory_availability_for", {
+    p_stores: storeIds,
+  });
+  if (error) throw error;
+  return (Array.isArray(data) ? data : []).map((r) => ({
+    product_id: r.product_id,
+    on_hand: Number(r.on_hand ?? 0),
+    held: Number(r.held ?? 0),
+    available: Number(r.available ?? 0),
+    expired: Number(r.expired ?? 0),
+    batches: Number(r.batches ?? 0),
+  }));
+}
+
+/** Stock for the public storefront: a product counts as in stock when any open store has it. The exact store is chosen at
+ * checkout, where the quote and the stock hold use that store's stock only. */
+export async function availabilityAcrossOpenStores(): Promise<StoreAvailability[]> {
+  const { data, error } = await supabaseAdmin.from("stores").select("id").eq("is_active", true);
+  if (error) throw error;
+  const ids = (data ?? []).map((r) => r.id);
+  return ids.length ? availabilityForStores(ids) : [];
+}

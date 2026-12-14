@@ -6,6 +6,7 @@ import {
 import type { StockMovement } from "@/lib/inventory-data.server";
 import type { InventoryRow } from "@/lib/inventory-logic";
 import { adjustStockFn, listBatchesFn, receiveStockFn } from "@/lib/pos.functions";
+import { getStoredStoreId } from "@/lib/store-scope";
 import {
   cancelStockTakeFn,
   getStockTakeFn,
@@ -51,10 +52,14 @@ export type InventoryApi = {
 };
 
 export const serverInventoryApi: InventoryApi = {
-  list: () => listInventoryFn() as Promise<InventoryRow[]>,
-  history: (productId) => listStockHistoryFn({ data: { productId } }) as Promise<StockMovement[]>,
-  batches: (productId) => listBatchesFn({ data: { productId } }) as Promise<Batch[]>,
-  receive: (data) => receiveStockFn({ data }),
+  list: () => listInventoryFn({ data: { storeId: getStoredStoreId() } }) as Promise<InventoryRow[]>,
+  history: (productId) =>
+    listStockHistoryFn({ data: { productId, storeId: getStoredStoreId() } }) as Promise<
+      StockMovement[]
+    >,
+  batches: (productId) =>
+    listBatchesFn({ data: { productId, storeId: getStoredStoreId() } }) as Promise<Batch[]>,
+  receive: (data) => receiveStockFn({ data: { ...data, storeId: getStoredStoreId() } }),
   adjust: (data) => adjustStockFn({ data }) as Promise<{ before: number; after: number }>,
   setThreshold: (productId, threshold) =>
     setLowStockThresholdFn({ data: { productId, threshold } }),
@@ -108,8 +113,9 @@ export type StockOpsApi = {
 };
 
 export const serverStockOpsApi: StockOpsApi = {
-  getStockTake: () => getStockTakeFn() as Promise<StockTakeView>,
-  startStockTake: (data) => startStockTakeFn({ data }),
+  getStockTake: () =>
+    getStockTakeFn({ data: { storeId: getStoredStoreId() } }) as Promise<StockTakeView>,
+  startStockTake: (data) => startStockTakeFn({ data: { ...data, storeId: getStoredStoreId() } }),
   recordCount: (data) =>
     recordStockCountFn({ data }) as Promise<{
       expected: number;
@@ -129,7 +135,15 @@ export const serverStockOpsApi: StockOpsApi = {
       units_removed: number;
     }>,
   cancelStockTake: (data) => cancelStockTakeFn({ data }),
-  quickAdjust: (data) => quickAdjustStockFn({ data }) as Promise<{ before: number; after: number }>,
+  quickAdjust: (data) =>
+    quickAdjustStockFn({ data: { ...data, storeId: getStoredStoreId() } }) as Promise<{
+      before: number;
+      after: number;
+    }>,
   receiveDelivery: (data) =>
-    receiveDeliveryFn({ data }) as Promise<{ lines: number; units: number; batch_code: string }>,
+    receiveDeliveryFn({ data: { ...data, storeId: getStoredStoreId() } }) as Promise<{
+      lines: number;
+      units: number;
+      batch_code: string;
+    }>,
 };

@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertRole } from "@/lib/admin-data.server";
 import { friendlyStaffError } from "@/lib/staff-errors";
 import { roundQty, subQty } from "@/lib/qty";
+import { resolveStoreScope, resolveWriteStore } from "@/lib/stores.server";
 
 /**
  * Stock takes, product-level quick add / remove and delivery receiving (5 Nov 2026). Every change goes through a
@@ -36,17 +37,24 @@ export type StockTakeView = {
     category: string | null;
     started_at: string;
     closed_at: string | null;
+    store_id?: string;
   } | null;
   lines: StockTakeLine[];
 };
 
 /** The open count (or, if none is open, the most recent one) with its lines. Budtender and up. */
-export async function getStockTake(actor: string): Promise<StockTakeView> {
+export async function getStockTake(
+  actor: string,
+  storeId: string | null = null,
+): Promise<StockTakeView> {
   await assertRole(actor, "budtender");
+  // Each store has its own count: only the counts of the stores this person works at (or the one they chose) are visible.
+  const scope = await resolveStoreScope(actor, storeId);
   const takes = unwrap(
     await supabaseAdmin
       .from("stock_takes")
-      .select("id,status,note,category,started_at,closed_at")
+      .select("id,status,note,category,started_at,closed_at,store_id")
+      .in("store_id", scope)
       .order("started_at", { ascending: false })
       .limit(1),
   ) as StockTakeView["take"][];
@@ -92,15 +100,22 @@ export async function getStockTake(actor: string): Promise<StockTakeView> {
 
 export async function startStockTake(
   actor: string,
-  input: { note: string | null; category: string | null; key: string },
+  input: {
+    note: string | null;
+    category: string | null;
+    key: string;
+    storeId?: string | null | undefined;
+  },
 ) {
   await assertRole(actor, "manager");
+  const store = await resolveWriteStore(actor, input.storeId);
   return unwrap(
     await supabaseAdmin.rpc("stock_take_start", {
       p_actor: actor,
       p_note: input.note,
       p_category: input.category,
       p_idempotency_key: input.key,
+      p_store: store,
     }),
   );
 }
@@ -184,9 +199,16 @@ export async function cancelStockTake(actor: string, input: { stockTakeId: strin
 
 export async function quickAdjustStock(
   actor: string,
-  input: { productId: string; delta: number; reason: string; key: string },
+  input: {
+    productId: string;
+    delta: number;
+    reason: string;
+    key: string;
+    storeId?: string | null | undefined;
+  },
 ) {
   await assertRole(actor, "manager");
+  const store = await resolveWriteStore(actor, input.storeId);
   return unwrap(
     await supabaseAdmin.rpc("stock_quick_adjust", {
       p_actor: actor,
@@ -194,6 +216,7 @@ export async function quickAdjustStock(
       p_delta: input.delta,
       p_reason: input.reason,
       p_idempotency_key: input.key,
+      p_store: store,
     }),
   );
 }
@@ -210,9 +233,11 @@ export async function receiveDelivery(
       expiresOn: string | null;
     }[];
     key: string;
+    storeId?: string | null | undefined;
   },
 ) {
   await assertRole(actor, "manager");
+  const store = await resolveWriteStore(actor, input.storeId);
   return unwrap(
     await supabaseAdmin.rpc("stock_receive_delivery", {
       p_actor: actor,
@@ -225,6 +250,7 @@ export async function receiveDelivery(
         ...(l.expiresOn ? { expires_at: l.expiresOn } : {}),
       })),
       p_idempotency_key: input.key,
+      p_store: store,
     }),
   );
 }

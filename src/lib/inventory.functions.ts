@@ -8,12 +8,21 @@ import { listInventory, listStockHistory, setLowStockThreshold } from "@/lib/inv
 
 export const listInventoryFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(({ context }) => listInventory(context.userId));
+  .validator((d) =>
+    z.object({ storeId: z.string().uuid().nullable().optional() }).optional().parse(d),
+  )
+  .handler(({ context, data }) => listInventory(context.userId, data?.storeId ?? null));
 
 export const listStockHistoryFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .validator((d) => z.object({ productId: z.string().uuid() }).parse(d))
-  .handler(({ context, data }) => listStockHistory(context.userId, data.productId));
+  .validator((d) =>
+    z
+      .object({ productId: z.string().uuid(), storeId: z.string().uuid().nullable().optional() })
+      .parse(d),
+  )
+  .handler(({ context, data }) =>
+    listStockHistory(context.userId, data.productId, 50, data.storeId ?? null),
+  );
 
 export const setLowStockThresholdFn = createServerFn({ method: "POST" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])

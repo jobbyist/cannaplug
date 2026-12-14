@@ -151,3 +151,65 @@ export const setCustomerStoreFn = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+
+/** Manager+: the product list with this store's own price (blank = the shop price applies). */
+export const listStorePricesFn = createServerFn({ method: "GET" })
+  .middleware([friendlyStaffErrors, requireSupabaseAuth])
+  .validator((d) => z.object({ storeId: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRole } = await import("@/lib/admin-data.server");
+    await assertRole(context.userId, "manager");
+    const [prices, products] = await Promise.all([
+      supabaseAdmin.rpc("admin_store_prices_list", {
+        p_actor: context.userId,
+        p_store: data.storeId,
+      }),
+      supabaseAdmin
+        .from("products")
+        .select("id,name,category,price_rand")
+        .eq("is_active", true)
+        .order("name")
+        .range(0, 4999),
+    ]);
+    if (prices.error) throw prices.error;
+    if (products.error) throw products.error;
+    const own = new Map(
+      ((prices.data ?? []) as unknown as { product_id: string; price: number | string }[]).map(
+        (r) => [r.product_id, Number(r.price)],
+      ),
+    );
+    return (products.data ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      shop_price: Number(p.price_rand),
+      store_price: own.get(p.id) ?? null,
+    }));
+  });
+
+/** Manager+: set (or clear, with null) one product's price at one store. Stores never see each other's prices change. */
+export const setStorePriceFn = createServerFn({ method: "POST" })
+  .middleware([friendlyStaffErrors, requireSupabaseAuth])
+  .validator((d) =>
+    z
+      .object({
+        productId: z.string().uuid(),
+        storeId: z.string().uuid(),
+        price: z.number().gt(0).max(100000).nullable(),
+        key: z.string().min(8).max(100),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("admin_store_price_set", {
+      p_actor: context.userId,
+      p_product: data.productId,
+      p_store: data.storeId,
+      p_price: data.price,
+      p_idempotency_key: data.key,
+    });
+    if (error) throw error;
+    return { ok: true };
+  });

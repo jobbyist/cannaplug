@@ -1,4 +1,5 @@
 import { isStaffAccount } from "@/lib/verification-data.server";
+import { availabilityAcrossOpenStores } from "@/lib/stores.server";
 import { getRewardsSummary } from "@/lib/rewards-data.server";
 import { productImageUrl } from "@/lib/product-image-url.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -93,7 +94,7 @@ export async function getMemberAccount(db: UserClient, userId: string) {
       .order("sort_order")
       .order("name"),
     // Stock counts are staff-only; members only ever learn a boolean per product.
-    supabaseAdmin.from("inventory_availability").select("product_id,available"),
+    availabilityAcrossOpenStores(),
     // Column-limited by grant: the storage path and declared date of birth are never readable here.
     db
       .from("customer_verification")
@@ -122,9 +123,7 @@ export async function getMemberAccount(db: UserClient, userId: string) {
   const itemRows = unwrap(items) ?? [];
   const historyRows = unwrap(history) ?? [];
 
-  const inStock = new Set(
-    (unwrap(availability) ?? []).filter((a) => (a.available ?? 0) > 0).map((a) => a.product_id),
-  );
+  const inStock = new Set(availability.filter((a) => a.available > 0).map((a) => a.product_id));
   const tierRows = unwrap(tiers) ?? [];
   const accountRow = unwrap(account);
   const currentTier = tierRows.find((t) => t.id === accountRow?.tier_id) ?? null;
