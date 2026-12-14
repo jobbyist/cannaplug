@@ -4,6 +4,7 @@ import { saleProblem } from "@/lib/sale-price";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { productImageUrl } from "@/lib/product-image-url.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { assertOrderInScope, resolveStoreScope } from "@/lib/stores.server";
 
 export type AdminOrderStatus =
   | "awaiting_payment"
@@ -244,6 +245,8 @@ export type OrderPage = {
   statuses?: AdminOrderStatus[];
   /** Archived orders (test or abandoned) are hidden unless asked for. */
   includeArchived?: boolean;
+  /** Stores to read from (already checked against the staff member's access). */
+  storeIds?: string[];
 };
 
 async function loadOrders({
@@ -251,12 +254,14 @@ async function loadOrders({
   before,
   statuses,
   includeArchived = false,
+  storeIds,
 }: OrderPage = {}): Promise<AdminOrder[]> {
   let query = supabaseAdmin
     .from("orders")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(Math.min(Math.max(limit, 1), MAX_PAGE_SIZE));
+  if (storeIds) query = query.in("store_id", storeIds);
   if (before) query = query.lt("created_at", before);
   if (statuses?.length) query = query.in("status", statuses);
   if (!includeArchived) query = query.is("archived_at", null);
@@ -339,14 +344,15 @@ type OverviewJson = {
   counts?: Record<string, unknown>;
 };
 
-export async function getAdminDashboard(userId: string): Promise<AdminDashboard> {
+export async function getAdminDashboard(userId: string, storeId?: string | null): Promise<AdminDashboard> {
   const role = await assertRole(userId, "budtender");
+  const storeIds = await resolveStoreScope(userId, storeId);
   // All sums, days and rankings are worked out inside the database (no row caps, South African days).
   const [orders, inventory, activity, overview, attention, cart] = await Promise.all([
-    loadOrders({ limit: 8 }),
+    loadOrders({ limit: 8, storeIds }),
     loadInventory(),
     loadActivity(),
-    supabaseAdmin.rpc("admin_overview", { p_actor: userId }),
+    supabaseAdmin.rpc("admin_overview", { p_actor: userId, p_store: storeId ?? null } as never),
     supabaseAdmin.rpc("admin_attention_counts", { p_actor: userId }),
     supabaseAdmin.rpc("admin_cart_recovery", { p_actor: userId, p_days: 30 }),
   ]);
@@ -428,14 +434,17 @@ export async function getAttentionCounts(userId: string): Promise<AttentionCount
 
 export async function listAdminOrders(
   userId: string,
-  page: Pick<OrderPage, "limit" | "before" | "includeArchived"> = {},
+  page: Pick<OrderPage, "limit" | "before" | "includeArchived"> & { storeId?: string | null } = {},
 ) {
   await assertRole(userId, "budtender");
-  return withPrescriptions(userId, await loadOrders({ limit: MAX_PAGE_SIZE, ...page }));
+  const { storeId, ...rest } = page;
+  const storeIds = await resolveStoreScope(userId, storeId);
+  return withPrescriptions(userId, await loadOrders({ limit: MAX_PAGE_SIZE, ...rest, storeIds }));
 }
 
 export async function getAdminOrder(userId: string, orderId: string) {
   await assertRole(userId, "budtender");
+  await assertOrderInScope(userId, orderId);
   const { data, error } = await supabaseAdmin
     .from("orders")
     .select("*")
@@ -454,6 +463,7 @@ export async function transitionAdminOrder(
   note?: string,
 ) {
   await assertRole(userId, "budtender");
+  await assertOrderInScope(userId, orderId);
   const { data, error } = await supabaseAdmin.rpc("transition_order_status", {
     p_order_id: orderId,
     p_to_status: toStatus,
@@ -711,12 +721,16 @@ export type CustomerRow = {
   spend_rand: number;
   /** active, deactivated by the member, or waiting for an admin to complete a deletion. */
   account_status: "active" | "deactivated" | "deletion_requested";
+  /** The store the member signed up at. */
+  store_id?: string;
+  store_code?: string;
+  store_name?: string;
 };
 
 /** Members (not staff), newest first, with search and paging done in the database. */
 export async function listCustomersPage(
   userId: string,
-  opts: { search?: string | null; limit?: number; offset?: number } = {},
+  opts: { search?: string | null; limit?: number; offset?: number; storeId?: string | null } = {},
 ): Promise<{ total: number; rows: CustomerRow[] }> {
   await assertRole(userId, "budtender");
   const { data, error } = await supabaseAdmin.rpc("admin_customers_page", {
@@ -724,7 +738,8 @@ export async function listCustomersPage(
     p_search: opts.search?.trim() ? opts.search.trim() : null,
     p_limit: opts.limit ?? 25,
     p_offset: opts.offset ?? 0,
-  });
+    p_store: opts.storeId ?? null,
+  } as never);
   if (error) throw error;
   const d = (data ?? { total: 0, rows: [] }) as { total: number; rows: CustomerRow[] };
   return {
@@ -810,9 +825,11 @@ export async function confirmOrderPayment(
   };
 }
 
-export async function listFulfilmentQueue(userId: string) {
+export async function listFulfilmentQueue(userId: string, storeId?: string | null) {
   await assertRole(userId, "budtender");
+  const storeIds = await resolveStoreScope(userId, storeId);
   return loadOrders({
+    storeIds,
     limit: MAX_PAGE_SIZE,
     statuses: ["confirmed", "packing", "ready", "out_for_delivery"],
   });

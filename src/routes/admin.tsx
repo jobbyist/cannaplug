@@ -98,6 +98,9 @@ import { ReceiptSettingsPanel } from "@/components/admin/ReceiptSettingsPanel";
 import logoImage from "@/assets/cannaplug-logo.png";
 import { AdminSignIn, NoStaffAccess } from "@/components/admin/AdminSignIn";
 import { AdminSearch, type SearchHit } from "@/components/admin/AdminSearch";
+import { StoreSwitcher } from "@/components/admin/StoreSwitcher";
+import { StoresPanel } from "@/components/admin/StoresPanel";
+import { useStoreScope } from "@/lib/store-scope";
 import { EmailCampaignsPanel } from "@/components/admin/EmailCampaignsPanel";
 import { ReceiptActions } from "@/components/admin/receipts/ReceiptActions";
 import type { SearchSale } from "@/lib/admin-search.server";
@@ -127,6 +130,7 @@ const NAV_ITEMS: SidebarItem[] = [
   { id: "products", icon: Package, label: "Products" },
   { id: "inventory", icon: Boxes, label: "Inventory" },
   { id: "customers", icon: Users, label: "Customers" },
+  { id: "stores", icon: Store, label: "Stores" },
   { id: "id-checks", icon: ShieldCheck, label: "ID Checks" },
   { id: "clinical", icon: Stethoscope, label: "Clinical Docs" },
   { id: "deliveries", icon: Truck, label: "Deliveries" },
@@ -152,6 +156,7 @@ const TAB_KEYWORDS: Record<string, string> = {
   deliveries: "driver delivery pickup collection",
   inventory: "stock available",
   promotions: "email campaign newsletter marketing subscribers",
+  stores: "branches locations store switch staff access",
   staff: "roles team budtender manager admin permissions access",
   billing:
     "invoice subscription recurring payfast paypal shopify verifynow whatsapp pay pause cancel services",
@@ -164,6 +169,8 @@ function AdminPage() {
   const [access, setAccess] = useState<StaffRole | "none" | null>(null);
   const [tab, setTab] = useState("overview");
   const [role, setRole] = useState<StaffRole | null>(null);
+  const scope = useStoreScope(!!role);
+  const storeId = scope.storeId;
   // Live team notices for the bell and the Notifications tab; only staff subscribe.
   const team = useTeamNotifications(role ? user?.id : undefined);
   // Sidebar badges: what needs a person right now. The notices changing is a hint that something moved.
@@ -219,6 +226,11 @@ function AdminPage() {
       else if (!canSee(next, tab)) setTab("overview");
     },
   });
+  // Switching store reloads the orders, overview and queue for that store.
+  useEffect(() => {
+    if (access && access !== "none") void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId]);
   const goTab = (next: string) => {
     setFocus(null);
     setTab(next);
@@ -243,7 +255,7 @@ function AdminPage() {
     if (!last) return;
     try {
       const older = await listAdminOrdersFn({
-        data: { before: last.created_at, includeArchived: showArchived },
+        data: { before: last.created_at, includeArchived: showArchived, storeId },
       });
       setOrders((current) => [...current, ...older]);
       setHasMoreOrders(older.length >= 100);
@@ -258,10 +270,10 @@ function AdminPage() {
     try {
       const [r, d, o, p, f] = await Promise.all([
         getMyStaffRoleFn(),
-        getAdminDashboardFn(),
-        listAdminOrdersFn({ data: { includeArchived: showArchived } }),
+        getAdminDashboardFn({ data: { storeId } }),
+        listAdminOrdersFn({ data: { includeArchived: showArchived, storeId } }),
         listAdminProductsFn(),
-        listFulfilmentQueueFn(),
+        listFulfilmentQueueFn({ data: { storeId } }),
       ]);
       setRole(r);
       if (!canSee(r, tab)) setTab("overview");
@@ -289,7 +301,7 @@ function AdminPage() {
   };
   const toggleArchived = (show: boolean) => {
     setShowArchived(show);
-    void listAdminOrdersFn({ data: { includeArchived: show } })
+    void listAdminOrdersFn({ data: { includeArchived: show, storeId } })
       .then((o) => {
         setOrders(o);
         setHasMoreOrders(o.length >= 100);
@@ -383,6 +395,7 @@ function AdminPage() {
             onOpen={openHit}
           />
           <div className="flex items-center gap-3">
+            <StoreSwitcher stores={scope.stores} value={storeId} onChange={scope.setStoreId} />
             <NotificationsBell
               team={team}
               onManage={atLeast(role, "manager") ? () => goTab("notifications") : undefined}
@@ -526,6 +539,8 @@ function AdminPage() {
             onClearFocus={() => setFocus(null)}
             canEditUsername={atLeast(role, "manager")}
             canDelete={atLeast(role, "admin")}
+            storeId={storeId}
+            showStore={scope.stores.length > 1}
           />
         )}
         {tab === "settings" && (
@@ -557,6 +572,7 @@ function AdminPage() {
         {tab === "promotions" && <EmailCampaignsPanel />}
         {tab === "reports" && <SalesReportsPanel canEmail={atLeast(role, "manager")} />}
         {tab === "newsroom" && atLeast(role, "manager") && <NewsroomPanel />}
+        {tab === "stores" && atLeast(role, "admin") && <StoresPanel />}
         {tab === "staff" && atLeast(role, "manager") && <StaffPanel role={role} myId={user.id} />}
         {tab === "billing" && atLeast(role, "manager") && <BillingPanel role={role} />}
         {tab === "notifications" && atLeast(role, "manager") && (

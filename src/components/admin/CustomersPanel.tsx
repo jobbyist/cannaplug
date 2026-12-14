@@ -26,7 +26,13 @@ export function CustomersPanel({
   onClearFocus,
   canEditUsername = false,
   canDelete = false,
+  storeId = null,
+  showStore = false,
 }: {
+  /** Filter to one store (null = every store the staff member may see). */
+  storeId?: string | null;
+  /** Show the signup-store column (when staff can see more than one store). */
+  showStore?: boolean;
   /** Admins can complete a member's deletion. */
   canDelete?: boolean;
   /** Managers and admins can change a member's username. */
@@ -56,13 +62,14 @@ export function CustomersPanel({
   }, [text]);
 
   const q = useQuery({
-    queryKey: ["admin", "customers", search, page],
+    queryKey: ["admin", "customers", search, page, storeId],
     queryFn: () =>
       listCustomersFn({
         data: {
           search: search || null,
           limit: CUSTOMERS_PAGE_SIZE,
           offset: page * CUSTOMERS_PAGE_SIZE,
+          storeId,
         },
       }),
     placeholderData: (prev) => prev,
@@ -101,6 +108,7 @@ export function CustomersPanel({
             <TableHead>Username</TableHead>
             <TableHead>Email</TableHead>
             <TableHead>Phone</TableHead>
+            {showStore && <TableHead>Signed up at</TableHead>}
             <TableHead>Status</TableHead>
             <TableHead>Member since</TableHead>
             <TableHead>Orders</TableHead>
@@ -116,6 +124,7 @@ export function CustomersPanel({
               <TableCell>{c.username ?? "—"}</TableCell>
               <TableCell>{c.email ?? "—"}</TableCell>
               <TableCell>{c.phone ?? "—"}</TableCell>
+              {showStore && <TableCell>{c.store_name ?? "—"}</TableCell>}
               <TableCell>
                 <span
                   className={

@@ -56,7 +56,8 @@ export const adminSearchFn = createServerFn({ method: "GET" })
 
 export const getAdminDashboardFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(({ context }) => getAdminDashboard(context.userId));
+  .validator((d) => z.object({ storeId: z.string().uuid().nullish() }).default({}).parse(d ?? {}))
+  .handler(({ context, data }) => getAdminDashboard(context.userId, data.storeId ?? null));
 
 export const listAdminOrdersFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
@@ -66,12 +67,14 @@ export const listAdminOrdersFn = createServerFn({ method: "GET" })
         limit: z.number().int().min(1).max(100).optional(),
         before: z.string().datetime().optional(),
         includeArchived: z.boolean().optional(),
+        storeId: z.string().uuid().nullish(),
       })
       .default({})
       .parse(data),
   )
   .handler(({ context, data }) =>
     listAdminOrders(context.userId, {
+      storeId: data.storeId ?? null,
       ...(data.limit ? { limit: data.limit } : {}),
       ...(data.before ? { before: data.before } : {}),
       ...(data.includeArchived ? { includeArchived: true } : {}),
@@ -228,6 +231,7 @@ export const listCustomersFn = createServerFn({ method: "GET" })
         search: z.string().trim().max(100).nullish(),
         limit: z.number().int().min(1).max(100).optional(),
         offset: z.number().int().min(0).max(100000).optional(),
+        storeId: z.string().uuid().nullish(),
       })
       .default({})
       .parse(d ?? {}),
@@ -235,6 +239,7 @@ export const listCustomersFn = createServerFn({ method: "GET" })
   .handler(({ context, data }) =>
     listCustomersPage(context.userId, {
       search: data.search ?? null,
+      storeId: data.storeId ?? null,
       ...(data.limit !== undefined ? { limit: data.limit } : {}),
       ...(data.offset !== undefined ? { offset: data.offset } : {}),
     }),
@@ -279,7 +284,8 @@ export const setOrderArchivedFn = createServerFn({ method: "POST" })
 
 export const listFulfilmentQueueFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(({ context }) => listFulfilmentQueue(context.userId));
+  .validator((d) => z.object({ storeId: z.string().uuid().nullish() }).default({}).parse(d ?? {}))
+  .handler(({ context, data }) => listFulfilmentQueue(context.userId, data.storeId ?? null));
 
 export const listStoreProductsFn = createServerFn({ method: "GET" }).handler(() =>
   listStoreProducts(),

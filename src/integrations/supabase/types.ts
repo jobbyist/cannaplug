@@ -731,8 +731,46 @@ export type Database = {
         Relationships: [];
       };
       // <m3-tables>
+      stores: {
+        Row: {
+          address: string | null;
+          code: string;
+          created_at: string;
+          hours: string | null;
+          id: string;
+          is_active: boolean;
+          is_default: boolean;
+          name: string;
+          phone: string | null;
+          sort_order: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address?: string | null;
+          code: string;
+          hours?: string | null;
+          id?: string;
+          is_active?: boolean;
+          is_default?: boolean;
+          name: string;
+          phone?: string | null;
+          sort_order?: number;
+        };
+        Update: {
+          address?: string | null;
+          code?: string;
+          hours?: string | null;
+          is_active?: boolean;
+          name?: string;
+          phone?: string | null;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
       cash_drawers: {
         Row: {
+          store_id: string;
           created_at: string;
           id: string;
           is_active: boolean;
@@ -740,6 +778,7 @@ export type Database = {
           name: string;
         };
         Insert: {
+          store_id?: string;
           created_at?: string;
           id?: string;
           is_active?: boolean;
@@ -747,6 +786,7 @@ export type Database = {
           name: string;
         };
         Update: {
+          store_id?: string;
           created_at?: string;
           id?: string;
           is_active?: boolean;
@@ -964,6 +1004,7 @@ export type Database = {
       };
       pos_sales: {
         Row: {
+          store_id: string;
           cashier_id: string;
           created_at: string;
           customer_id: string | null;
@@ -983,6 +1024,7 @@ export type Database = {
           staff_purchase: boolean;
         };
         Insert: {
+          store_id?: string;
           cashier_id: string;
           created_at?: string;
           customer_id?: string | null;
@@ -1002,6 +1044,7 @@ export type Database = {
           staff_purchase?: boolean;
         };
         Update: {
+          store_id?: string;
           cashier_id?: string;
           created_at?: string;
           customer_id?: string | null;
@@ -2734,6 +2777,7 @@ export type Database = {
       };
       orders: {
         Row: {
+          store_id: string;
           payment_method: string | null;
           archived_at: string | null;
           archived_by: string | null;
@@ -2756,6 +2800,7 @@ export type Database = {
           staff_purchase: boolean;
         };
         Insert: {
+          store_id?: string;
           payment_method?: string | null;
           archived_at?: string | null;
           archived_by?: string | null;
@@ -2778,6 +2823,7 @@ export type Database = {
           staff_purchase?: boolean;
         };
         Update: {
+          store_id?: string;
           payment_method?: string | null;
           archived_at?: string | null;
           archived_by?: string | null;
@@ -3091,6 +3137,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          signup_store_id: string;
           address: string | null;
           created_at: string;
           date_of_birth: string | null;
@@ -3107,6 +3154,7 @@ export type Database = {
           username_auto: boolean;
         };
         Insert: {
+          signup_store_id?: string;
           address?: string | null;
           created_at?: string;
           date_of_birth?: string | null;
@@ -3123,6 +3171,7 @@ export type Database = {
           username_auto?: boolean;
         };
         Update: {
+          signup_store_id?: string;
           address?: string | null;
           created_at?: string;
           date_of_birth?: string | null;
@@ -4009,7 +4058,7 @@ export type Database = {
         Args: { p_actor: string; p_comment_id: string; p_reason: string };
         Returns: Json;
       };
-      admin_overview: { Args: { p_actor: string }; Returns: Json };
+      admin_overview: { Args: { p_actor: string; p_store?: string }; Returns: Json };
       admin_attention_counts: { Args: { p_actor: string }; Returns: Json };
       admin_cart_recovery: { Args: { p_actor: string; p_days?: number }; Returns: Json };
       dab_waiver_create: { Args: { p_actor: string; p_payload: Json }; Returns: Json };
@@ -4047,8 +4096,44 @@ export type Database = {
         Args: { p_actor: string; p_idempotency_key: string; p_reason: string; p_user: string };
         Returns: Json;
       };
+      _resolve_stores: { Args: { p_actor: string; p_store: string | null }; Returns: string[] };
+      staff_store_ids: { Args: { p_actor: string }; Returns: string[] };
+      staff_my_stores: { Args: { p_actor: string }; Returns: Json };
+      admin_staff_stores_list: { Args: { p_actor: string }; Returns: Json };
+      admin_store_save: {
+        Args: {
+          p_actor: string;
+          p_id: string | null;
+          p_code: string;
+          p_name: string;
+          p_address: string | null;
+          p_phone: string | null;
+          p_hours: string | null;
+          p_is_active: boolean;
+          p_key: string;
+        };
+        Returns: Json;
+      };
+      admin_staff_store_set: {
+        Args: { p_actor: string; p_user: string; p_store_ids: string[]; p_key: string };
+        Returns: Json;
+      };
+      admin_set_customer_store: {
+        Args: { p_actor: string; p_user: string; p_store: string; p_reason: string; p_key: string };
+        Returns: Json;
+      };
+      order_set_collection_store: {
+        Args: { p_user: string; p_order: string; p_store: string; p_key: string };
+        Returns: Json;
+      };
       admin_customers_page: {
-        Args: { p_actor: string; p_search: string | null; p_limit: number; p_offset: number };
+        Args: {
+          p_actor: string;
+          p_search: string | null;
+          p_limit: number;
+          p_offset: number;
+          p_store?: string | null;
+        };
         Returns: Json;
       };
       admin_set_order_archived: {
@@ -4228,6 +4313,7 @@ export type Database = {
           p_is_active: boolean;
           p_location: string | null;
           p_name: string;
+          p_store?: string | null;
         };
         Returns: Json;
       };
