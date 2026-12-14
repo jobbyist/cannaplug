@@ -60,6 +60,7 @@ function serverFns(): Fn[] {
 /** Deliberately unauthenticated server functions. Everything else MUST carry auth middleware. */
 const PUBLIC_FNS: Record<string, string> = {
   listStoreProductsFn: "public catalogue",
+  listPublicStoresFn: "signup and checkout: name, address and hours of stores that are open",
   getHomeCatalogueFn: "public homepage catalogue (same columns as the shop; never cost)",
   idCreditsOpenFn: "sign-up form: yes/no whether new members can be ID-checked (no balances)",
   listDeliveryOptionsFn: "public checkout info",

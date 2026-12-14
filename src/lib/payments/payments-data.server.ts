@@ -349,12 +349,18 @@ export async function setManualFxRate(userId: string, rate: number, validHours: 
 
 export async function listAuditEvents(
   userId: string,
-  filter: { actionPrefix?: string | undefined; limit?: number | undefined },
+  filter: {
+    actionPrefix?: string | undefined;
+    limit?: number | undefined;
+    storeId?: string | null | undefined;
+  },
 ) {
   await assertRole(userId, "manager");
+  const { auditScopeFilter } = await import("@/lib/stores.server");
   let q = supabaseAdmin
     .from("audit_log")
     .select("id,actor_user_id,action,entity_type,entity_id,metadata,created_at")
+    .or(await auditScopeFilter(userId, filter.storeId ?? null))
     .order("id", { ascending: false })
     .limit(Math.min(Math.max(filter.limit ?? 100, 1), 300));
   if (filter.actionPrefix) q = q.like("action", `${filter.actionPrefix.replace(/[%_]/g, "")}%`);

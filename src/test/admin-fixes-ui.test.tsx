@@ -146,7 +146,7 @@ describe("Customers tab", () => {
     expect(await screen.findByText("Member 0")).toBeTruthy();
     expect(screen.getByText("Showing 1–25 of 60")).toBeTruthy();
     expect(api.listCustomersFn).toHaveBeenCalledWith({
-      data: { search: null, limit: 25, offset: 0 },
+      data: { search: null, limit: 25, offset: 0, storeId: null },
     });
     await user.click(screen.getByRole("button", { name: /Next/ }));
     expect(await screen.findByText("Member 25")).toBeTruthy();
@@ -165,7 +165,7 @@ describe("Customers tab", () => {
     await user.type(screen.getByLabelText("Search customers"), "zzz");
     await waitFor(() =>
       expect(api.listCustomersFn).toHaveBeenLastCalledWith({
-        data: { search: "zzz", limit: 25, offset: 0 },
+        data: { search: "zzz", limit: 25, offset: 0, storeId: null },
       }),
     );
     expect(await screen.findByText("No customers match that search.")).toBeTruthy();

@@ -23,6 +23,7 @@ export const TAB_MIN_ROLE: Record<string, StaffRole> = {
   reports: "manager",
   settings: "manager",
   staff: "manager",
+  stores: "admin", // store details and which staff work at which store
   notifications: "manager",
   billing: "manager",
   clinical: "admin",

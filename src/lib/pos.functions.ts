@@ -313,10 +313,11 @@ export const upsertDrawerFn = createServerFn({ method: "POST" })
         name: z.string().trim().min(1).max(80),
         location: z.string().trim().max(120).nullable(),
         isActive: z.boolean(),
+        storeId: uuid.nullish(),
       })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertRole(context.userId, "manager");
-    return upsertDrawer(context.userId, data);
+    return upsertDrawer(context.userId, { ...data, storeId: data.storeId ?? null });
   });

@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertRole } from "@/lib/admin-data.server";
 import { assertPosOpen } from "@/lib/commerce-suspension.server";
 import { endExpiredSales } from "@/lib/sale-expiry.server";
+import { resolveStoreScope } from "@/lib/stores.server";
 
 /**
  * POS data layer. Every mutation goes through a SECURITY DEFINER PostgreSQL function that
@@ -257,8 +258,13 @@ export async function getPosOverview(userId: string) {
   const isManager = role === "manager" || role === "admin";
   await endExpiredSales(userId);
 
+  const storeIds = await resolveStoreScope(userId, null);
   const [drawersRes, openRes, availabilityRes, productsRes] = await Promise.all([
-    supabaseAdmin.from("cash_drawers").select("id,name,location,is_active").order("name"),
+    supabaseAdmin
+      .from("cash_drawers")
+      .select("id,name,location,is_active,store_id")
+      .in("store_id", storeIds)
+      .order("name"),
     supabaseAdmin
       .from("pos_sessions")
       .select("id,drawer_id,opened_by,opened_at,opening_float")
@@ -276,7 +282,11 @@ export async function getPosOverview(userId: string) {
 
   const catalog = toCatalog(productsRes.data ?? [], availabilityRes.data ?? []);
 
-  const openSessions = openRes.data ?? [];
+  // Only tills at the staff member's stores (a session of their own is always theirs to see).
+  const myDrawerIds = new Set((drawersRes.data ?? []).map((d) => d.id));
+  const openSessions = (openRes.data ?? []).filter(
+    (s) => myDrawerIds.has(s.drawer_id) || s.opened_by === userId,
+  );
   const mySession = openSessions.find((s) => s.opened_by === userId) ?? null;
 
   let sales: PosSaleView[] = [];
@@ -867,7 +877,13 @@ export async function adjustStock(
 
 export async function upsertDrawer(
   userId: string,
-  input: { drawerId: string | null; name: string; location: string | null; isActive: boolean },
+  input: {
+    drawerId: string | null;
+    name: string;
+    location: string | null;
+    isActive: boolean;
+    storeId?: string | null;
+  },
 ) {
   return unwrap(
     await supabaseAdmin.rpc("pos_upsert_drawer", {
@@ -876,6 +892,7 @@ export async function upsertDrawer(
       p_name: input.name,
       p_location: input.location,
       p_is_active: input.isActive,
-    }),
+      p_store: input.storeId ?? null,
+    } as never),
   );
 }
