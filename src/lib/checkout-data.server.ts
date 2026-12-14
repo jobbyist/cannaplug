@@ -160,6 +160,7 @@ export async function placeCheckoutOrder(userId: string, input: PlaceOrderInput)
       p_expected_total: input.expectedTotal,
       p_notes: input.notes,
       p_idempotency_key: input.key,
+      ...(input.storeId ? { p_store: input.storeId } : {}),
     }),
   ) as unknown as PlacedOrder;
 }
