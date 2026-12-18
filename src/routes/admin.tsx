@@ -448,7 +448,7 @@ function AdminPage() {
       {tab === "overview" && overviewSlot}
 
       {tab === "pos" && <PosPanel />}
-      {tab === "loyalty" && <LoyaltyPanel />}
+      {tab === "loyalty" && <LoyaltyPanel canAddPoints={atLeast(role, "manager")} />}
       {tab === "demo-till" && atLeast(role, "manager") && <DemoTill />}
       {tab === "orders" && (
         <OrdersPanel

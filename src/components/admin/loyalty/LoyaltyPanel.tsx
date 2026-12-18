@@ -14,6 +14,7 @@ import type { LoyaltyDesk } from "@/lib/loyalty-desk.server";
 import { notifyAdminTabs } from "@/lib/admin-sync";
 import { rand } from "@/lib/cart";
 import { HISTORY_LABEL, newKey, tubeProgress, tubesLine } from "./loyalty-logic";
+import { AddPointsCard } from "./AddPointsCard";
 
 type Done = { saleId?: string; receipt?: string; text: string };
 
@@ -21,7 +22,7 @@ const selectClass =
   "h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Staff redeem a member's points and Plug Back tubes for free products. Every reward is an R0 till sale. */
-export function LoyaltyPanel() {
+export function LoyaltyPanel({ canAddPoints = false }: { canAddPoints?: boolean }) {
   const [customer, setCustomer] = useState<PickedCustomer | null>(null);
   const [desk, setDesk] = useState<LoyaltyDesk | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -318,6 +319,16 @@ export function LoyaltyPanel() {
             </section>
           )}
         </div>
+      )}
+
+      {customer && desk && canAddPoints && (
+        <AddPointsCard
+          customer={customer}
+          onAdded={async (text) => {
+            setDone({ text });
+            await load(customer);
+          }}
+        />
       )}
     </div>
   );
