@@ -26,3 +26,13 @@ export const HISTORY_LABEL: Record<string, string> = {
   redeem: "Free pre-roll given",
   redeem_void: "Sale voided, tubes returned",
 };
+
+/** Points a manager or admin may add by hand in one go. */
+export const MAX_MANUAL_POINTS = 500;
+
+/** Whole points from 1 to 500, or null. */
+export function parsePoints(raw: string): number | null {
+  if (!/^\d+$/.test(raw.trim())) return null;
+  const n = Number(raw.trim());
+  return n >= 1 && n <= MAX_MANUAL_POINTS ? n : null;
+}

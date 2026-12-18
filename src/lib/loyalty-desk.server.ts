@@ -166,3 +166,47 @@ export async function redeemPlugBack(
     tubes: number;
   } & Record<string, Json>;
 }
+
+export type ManualGrant = { points: number; reason: string; at: string; by: string };
+
+/** Managers and admins add points by hand (1-500, with a reason). The database checks the role, the member and the key. */
+export async function addLoyaltyPoints(
+  userId: string,
+  input: { customerId: string; points: number; reason: string; key: string },
+) {
+  await assertRole(userId, "manager");
+  const { data, error } = await supabaseAdmin.rpc(
+    "loyalty_add_points" as never,
+    {
+      p_actor: userId,
+      p_customer: input.customerId,
+      p_points: input.points,
+      p_reason: input.reason,
+      p_idempotency_key: input.key,
+    } as never,
+  );
+  if (error) {
+    if (/own account/.test(error.message))
+      throw new Error("You cannot add points to your own account.");
+    if (/member_not_found/.test(error.message)) throw new Error("That member could not be found.");
+    throw friendlyPosError(error);
+  }
+  return data as unknown as { grant_id: string; points: number; balance: number };
+}
+
+/** The member's last 10 manual additions, for managers and admins. */
+export async function recentManualGrants(
+  userId: string,
+  customerId: string,
+): Promise<ManualGrant[]> {
+  await assertRole(userId, "manager");
+  const { data, error } = await supabaseAdmin.rpc(
+    "loyalty_manual_grants_recent" as never,
+    {
+      p_actor: userId,
+      p_customer: customerId,
+    } as never,
+  );
+  if (error) throw friendlyPosError(error);
+  return (data ?? []) as unknown as ManualGrant[];
+}

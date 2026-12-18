@@ -267,6 +267,7 @@ const LOYALTY_SOURCE_LABELS: Record<string, string> = {
   pos_reward_void: "Points returned — reward sale voided",
   referral: "A friend you referred spent R50",
   points_conversion: "Points converted to the new rate (1 point per R50)",
+  manual: "Points added by the CannaPlug team",
 };
 
 export const describeLoyaltyTxn = (sourceType: string) =>

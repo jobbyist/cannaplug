@@ -3,7 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { friendlyStaffErrors } from "@/lib/staff-errors.middleware";
 import {
+  addLoyaltyPoints,
   getLoyaltyDesk,
+  recentManualGrants,
   recordPlugBackReturn,
   redeemPlugBack,
   redeemPointsReward,
@@ -51,3 +53,23 @@ export const redeemPlugBackFn = createServerFn({ method: "POST" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
   .validator((d) => z.object({ sessionId: uuid, customerId: uuid, productId: uuid, key }).parse(d))
   .handler(({ context, data }) => redeemPlugBack(context.userId, data));
+
+/** Managers and admins only (checked on the server and in the database): add points by hand, with a reason. */
+export const addLoyaltyPointsFn = createServerFn({ method: "POST" })
+  .middleware([friendlyStaffErrors, requireSupabaseAuth])
+  .validator((d) =>
+    z
+      .object({
+        customerId: uuid,
+        points: z.number().int().min(1).max(500),
+        reason: z.string().trim().min(3).max(200),
+        key,
+      })
+      .parse(d),
+  )
+  .handler(({ context, data }) => addLoyaltyPoints(context.userId, data));
+
+export const recentManualGrantsFn = createServerFn({ method: "POST" })
+  .middleware([friendlyStaffErrors, requireSupabaseAuth])
+  .validator((d) => z.object({ customerId: uuid }).parse(d))
+  .handler(({ context, data }) => recentManualGrants(context.userId, data.customerId));
