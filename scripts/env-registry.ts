@@ -58,6 +58,24 @@ export const ENV_VARS: EnvVar[] = [
     note: "Only during secret rotation",
   },
   {
+    name: "VAPID_PUBLIC_KEY",
+    group: "Push",
+    status: "feature",
+    note: "Staff push notifications (admin app); with VAPID_PRIVATE_KEY. Generate once: npx web-push generate-vapid-keys",
+  },
+  {
+    name: "VAPID_PRIVATE_KEY",
+    group: "Push",
+    status: "feature",
+    note: "Secret half of the VAPID pair; changing it signs every device out of push",
+  },
+  {
+    name: "VAPID_SUBJECT",
+    group: "Push",
+    status: "optional",
+    note: "Contact for push services; default mailto:admin@cannaplug012.co.za",
+  },
+  {
     name: "RESEND_API_KEY",
     group: "Email",
     status: "feature",

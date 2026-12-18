@@ -2441,3 +2441,14 @@ footer {
   color: var(--foreground);
   border: 1px solid var(--border);
 }
+
+/* New admin look (18 Dec 2026): softer corners for every panel inside the new shell; the classic look is untouched. */
+.admin-v2 {
+  --radius: 0.75rem;
+}
+/* The top bar is sticky on desktop: keep the Products bulk-action bar below it. */
+@media (min-width: 1024px) {
+  .admin-v2 main .sticky.top-2 {
+    top: 5.25rem;
+  }
+}

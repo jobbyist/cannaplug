@@ -1,6 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ROLE_LABEL, atLeast, canSee, type StaffRole } from "@/lib/admin-nav";
+import {
+  ADMIN_UI_KEY,
+  NEW_LABELS,
+  resolveAdminUi,
+  visibleGroups,
+  type AdminUi,
+} from "@/lib/admin-ui";
+import { AdminShell } from "@/components/admin/shell/AdminShell";
+import { AdminHome, type AttentionItem } from "@/components/admin/shell/AdminHome";
+import { useAdminPwa } from "@/components/admin/pwa/useAdminPwa";
+import { useStaffPush } from "@/components/admin/pwa/useStaffPush";
+import {
+  AdminInstallPrompt,
+  InstallAppButton,
+  PushCard,
+} from "@/components/admin/pwa/AdminAppPrompts";
 import {
   type LucideIcon,
   AlertTriangle,
@@ -114,7 +130,15 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin Dashboard | CannaPlug" }] }),
+  head: () => ({
+    meta: [
+      { title: "Admin Dashboard | CannaPlug" },
+      { name: "apple-mobile-web-app-title", content: "CP Admin" },
+      { name: "mobile-web-app-capable", content: "yes" },
+    ],
+    // The staff app (installable, scope /admin). The storefront links no manifest while its PWA is off.
+    links: [{ rel: "manifest", href: "/admin.webmanifest" }],
+  }),
   component: AdminPage,
 });
 
@@ -175,6 +199,45 @@ function AdminPage() {
   const scope = useStoreScope(!!role);
   const storeId = scope.storeId;
   const attention = useAttentionCounts(!!role, `${team.fresh}:${team.unread}`, storeId);
+  // New look by default; ?ui=classic|new or the staff member's last choice on this browser can switch it.
+  const [ui, setUi] = useState<AdminUi>("new");
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(ADMIN_UI_KEY);
+    } catch {
+      /* private mode */
+    }
+    const next = resolveAdminUi(window.location.search, stored);
+    setUi(next);
+    if (new URLSearchParams(window.location.search).has("ui")) {
+      try {
+        window.localStorage.setItem(ADMIN_UI_KEY, next);
+      } catch {
+        /* private mode */
+      }
+    }
+  }, []);
+  const chooseUi = (next: AdminUi) => {
+    setUi(next);
+    try {
+      window.localStorage.setItem(ADMIN_UI_KEY, next);
+    } catch {
+      /* private mode */
+    }
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("ui")) {
+      url.searchParams.delete("ui");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    window.scrollTo({ top: 0 });
+  };
+  // Installable staff app + push on this device. A tapped push only switches section (never reloads a till).
+  const pwa = useAdminPwa((section) => {
+    setFocus(null);
+    setTab(section);
+  });
+  const push = useStaffPush(!!role);
   const [dashboard, setDashboard] = useState<Awaited<
     ReturnType<typeof getAdminDashboardFn>
   > | null>(null);
@@ -361,13 +424,318 @@ function AdminPage() {
     badge: badges[i.id],
   }));
 
+  const overviewPanel = dashboard ? (
+    <OverviewPanel
+      dashboard={dashboard}
+      canSeeMoney={atLeast(role, "manager")}
+      onViewOrders={() => setTab("orders")}
+      onSelectOrder={(id) => {
+        void getAdminOrderFn({ data: { orderId: id } }).then(setSelectedOrder);
+        setTab("orders");
+      }}
+    />
+  ) : null;
+
+  const renderPanels = (overviewSlot: ReactNode) => (
+    <>
+      {error && (
+        <div className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">
+          {error}
+        </div>
+      )}
+      {refreshing && <p className="mb-4 text-xs text-muted-foreground">Refreshing live data…</p>}
+
+      {tab === "overview" && overviewSlot}
+
+      {tab === "pos" && <PosPanel />}
+      {tab === "loyalty" && <LoyaltyPanel />}
+      {tab === "demo-till" && atLeast(role, "manager") && <DemoTill />}
+      {tab === "orders" && (
+        <OrdersPanel
+          orders={orders}
+          {...(atLeast(role, "manager")
+            ? {
+                onArchive: archiveOrder,
+                showArchived,
+                onToggleArchived: toggleArchived,
+              }
+            : {})}
+          {...(hasMoreOrders ? { onLoadMore: loadMoreOrders } : {})}
+          selected={selectedOrder}
+          onSelect={async (id) =>
+            setSelectedOrder(await getAdminOrderFn({ data: { orderId: id } }))
+          }
+          onTransition={async (orderId, toStatus) => {
+            await transitionAdminOrderFn({ data: { orderId, toStatus } });
+            await refreshAndShare("orders");
+          }}
+          canConfirmPayment={atLeast(role, "manager")}
+          onConfirmPayment={async (orderId, bankReference, amountReceived) => {
+            const result = await confirmOrderPaymentFn({
+              data: { orderId, bankReference, amountReceived },
+            });
+            await refreshAndShare("payments");
+            return result;
+          }}
+          onTakeInStorePayment={async (orderId, tender) => {
+            const result = await takeInStorePaymentFn({ data: { orderId, tender } });
+            await refreshAndShare("payments");
+            return result;
+          }}
+        />
+      )}
+      {tab === "deliveries" && (
+        <OrdersPanel
+          orders={fulfilment}
+          selected={selectedOrder}
+          onSelect={async (id) =>
+            setSelectedOrder(await getAdminOrderFn({ data: { orderId: id } }))
+          }
+          onTransition={async (orderId, toStatus) => {
+            await transitionAdminOrderFn({ data: { orderId, toStatus } });
+            await refreshAndShare("orders");
+          }}
+          canConfirmPayment={atLeast(role, "manager")}
+          onConfirmPayment={async (orderId, bankReference, amountReceived) => {
+            const result = await confirmOrderPaymentFn({
+              data: { orderId, bankReference, amountReceived },
+            });
+            await refreshAndShare("payments");
+            return result;
+          }}
+          onTakeInStorePayment={async (orderId, tender) => {
+            const result = await takeInStorePaymentFn({ data: { orderId, tender } });
+            await refreshAndShare("payments");
+            return result;
+          }}
+        />
+      )}
+      {tab === "products" && (
+        <>
+          {focus?.kind === "product" && (
+            <SearchFocus label={focus.label} onClear={() => setFocus(null)} />
+          )}
+          <ProductsPanel
+            products={
+              focus?.kind === "product" ? products.filter((p) => p.id === focus.id) : products
+            }
+            editingProduct={editingProduct}
+            setEditingProduct={setEditingProduct}
+            onSaved={() => refreshAndShare("products")}
+            canEdit={atLeast(role, "manager")}
+          />
+        </>
+      )}
+      {tab === "inventory" && (
+        <>
+          <InventoryPanel
+            canManage={atLeast(role, "manager")}
+            onEditProduct={(id) => setEditingProduct(id)}
+          />
+          {atLeast(role, "manager") && (
+            <ProductEditDialog
+              products={products}
+              editingProduct={editingProduct}
+              setEditingProduct={setEditingProduct}
+              onSaved={() => refreshAndShare("products")}
+            />
+          )}
+        </>
+      )}
+      {tab === "payments" && <PaymentsPanel />}
+      {tab === "audit" && <AuditPanel storeId={storeId} />}
+      {tab === "waivers" && <WaiversPanel />}
+      {tab === "id-checks" && <IdChecksPanel canResetAttempts={atLeast(role, "admin")} />}
+      {tab === "clinical" && <ClinicalDocsPanel />}
+      {tab === "customers" && (
+        <CustomersPanel
+          focusLabel={focus?.kind === "customer" ? focus.label : null}
+          onClearFocus={() => setFocus(null)}
+          canEditUsername={atLeast(role, "manager")}
+          canDelete={atLeast(role, "admin")}
+          storeId={storeId}
+          showStore={scope.stores.length > 1}
+        />
+      )}
+      {tab === "settings" && (
+        <>
+          <ReceiptSettingsPanel />
+          <PurchaseLimitsCard />
+          <PlugSettingsCard />
+        </>
+      )}
+      <Dialog open={saleOpen !== null} onOpenChange={(o) => !o && setSaleOpen(null)}>
+        <DialogContent>
+          {saleOpen && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{saleOpen.receipt_number}</DialogTitle>
+                <DialogDescription>
+                  Till sale · {statusLabel(saleOpen.status)} · {rand(Number(saleOpen.total))} ·{" "}
+                  {new Date(saleOpen.created_at).toLocaleString("en-ZA")}
+                </DialogDescription>
+              </DialogHeader>
+              <ReceiptActions saleId={saleOpen.id} />
+              <p className="text-xs text-muted-foreground">
+                To void or refund, a manager opens POS and finds this receipt number.
+              </p>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      {tab === "promotions" && <EmailCampaignsPanel />}
+      {tab === "reports" && <SalesReportsPanel canEmail={atLeast(role, "manager")} />}
+      {tab === "newsroom" && atLeast(role, "manager") && <NewsroomPanel />}
+      {tab === "stores" && atLeast(role, "admin") && <StoresPanel />}
+      {tab === "staff" && atLeast(role, "manager") && <StaffPanel role={role} myId={user.id} />}
+      {tab === "billing" && atLeast(role, "manager") && <BillingPanel role={role} />}
+      {tab === "notifications" && atLeast(role, "manager") && (
+        <NotificationsPanel team={team} role={role} />
+      )}
+      {(tab === "events" || (tab === "newsroom" && !atLeast(role, "manager"))) && (
+        <div className="grid h-64 place-items-center rounded-xl border border-dashed border-border text-center">
+          <div>
+            <p className="font-display text-sm font-bold uppercase">{tab}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              This module remains outside Milestone 2.
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  const hrefFor = (id: string) => (id === "overview" ? "/admin" : `/admin#${id}`);
+  const search = (
+    <AdminSearch
+      tabs={navItems.map((i) => ({
+        id: i.id,
+        label: ui === "new" ? (NEW_LABELS[i.id] ?? i.label) : i.label,
+        keywords: TAB_KEYWORDS[i.id],
+      }))}
+      onOpen={openHit}
+    />
+  );
+  const bell = (
+    <NotificationsBell
+      team={team}
+      onManage={atLeast(role, "manager") ? () => goTab("notifications") : undefined}
+    />
+  );
+  const storeSwitcher = (
+    <StoreSwitcher stores={scope.stores} value={storeId} onChange={scope.setStoreId} />
+  );
+  const install = (
+    <InstallAppButton
+      pwa={pwa}
+      className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-foreground hover:bg-muted"
+    />
+  );
+  const staffName =
+    (typeof user.user_metadata?.["full_name"] === "string"
+      ? (user.user_metadata["full_name"] as string).split(" ")[0]
+      : "") ||
+    (user.email ?? "").split("@")[0] ||
+    "";
+  const storeName =
+    scope.stores.find((s) => s.id === storeId)?.name ??
+    (scope.stores.length === 1 ? scope.stores[0]!.name : null);
+
+  if (ui === "new") {
+    const can = (t: string) => canSee(role, t);
+    const attentionItems: AttentionItem[] = (
+      [
+        {
+          tab: "orders",
+          count: attention.counts.orders_to_pack,
+          label: "Online orders to pack",
+          tone: "amber",
+        },
+        {
+          tab: "id-checks",
+          count: attention.counts.id_checks,
+          label: "ID checks to review",
+          tone: "amber",
+        },
+        {
+          tab: "inventory",
+          count: attention.counts.low_stock,
+          label: "Products running low",
+          tone: "red",
+        },
+        ...(atLeast(role, "manager")
+          ? [
+              {
+                tab: "payments",
+                count: attention.counts.eft_waiting,
+                label: "EFT payments to confirm",
+                tone: "blue" as const,
+              },
+              {
+                tab: "pos",
+                count: attention.counts.variances,
+                label: "Till variances to approve",
+                tone: "red" as const,
+              },
+            ]
+          : []),
+      ] as AttentionItem[]
+    ).filter((a) => can(a.tab));
+    const actions = (
+      [
+        { tab: "pos", label: "New sale", icon: "sale" },
+        { tab: "loyalty", label: "Redeem points", icon: "points" },
+        { tab: "inventory", label: "Receive stock", icon: "stock" },
+        { tab: "pos", label: "Cash up till", icon: "cashup" },
+      ] as const
+    ).filter((a) => can(a.tab));
+    return (
+      <>
+        <AdminShell
+          groups={visibleGroups(can, badges)}
+          active={tab}
+          onSelect={goTab}
+          hrefFor={hrefFor}
+          logo={logoImage}
+          search={search}
+          storeSwitcher={storeSwitcher}
+          bell={bell}
+          install={install}
+          user={{
+            name: staffName,
+            roleLabel: role ? ROLE_LABEL[role] : "Staff",
+            onSignOut: () => void signOut(),
+          }}
+          onClassic={() => chooseUi("classic")}
+          canSell={can("pos")}
+        >
+          {renderPanels(
+            <AdminHome
+              name={staffName}
+              storeName={storeName}
+              attention={attentionItems}
+              actions={[...actions]}
+              onOpen={goTab}
+              hrefFor={hrefFor}
+              alerts={<PushCard push={push} pwa={pwa} compact />}
+            >
+              {overviewPanel}
+              {push.state === "on" && <PushCard push={push} pwa={pwa} />}
+            </AdminHome>,
+          )}
+        </AdminShell>
+        <AdminInstallPrompt pwa={pwa} />
+      </>
+    );
+  }
+
   return (
     <div className="site flex min-h-screen flex-col bg-background md:flex-row">
       <DashboardSidebar
         items={navItems}
         active={tab}
         onSelect={goTab}
-        hrefFor={(id) => (id === "overview" ? "/admin" : `/admin#${id}`)}
+        hrefFor={hrefFor}
         header={
           <Link to="/">
             <img src={logoImage} alt="CannaPlug" className="h-6 w-auto" />
@@ -386,20 +754,13 @@ function AdminPage() {
           ]}
         />
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <AdminSearch
-            tabs={navItems.map((i) => ({
-              id: i.id,
-              label: i.label,
-              keywords: TAB_KEYWORDS[i.id],
-            }))}
-            onOpen={openHit}
-          />
+          {search}
           <div className="flex items-center gap-3">
-            <StoreSwitcher stores={scope.stores} value={storeId} onChange={scope.setStoreId} />
-            <NotificationsBell
-              team={team}
-              onManage={atLeast(role, "manager") ? () => goTab("notifications") : undefined}
-            />
+            <Button size="sm" onClick={() => chooseUi("new")}>
+              Try the new look
+            </Button>
+            {storeSwitcher}
+            {bell}
             <div className="flex items-center gap-2">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-primary text-primary-foreground">
                 <CircleUserRound size={18} />
@@ -414,181 +775,15 @@ function AdminPage() {
             </div>
           </div>
         </header>
-        {error && (
-          <div className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">
-            {error}
-          </div>
-        )}
-        {refreshing && <p className="mb-4 text-xs text-muted-foreground">Refreshing live data…</p>}
-
-        {tab === "overview" && dashboard && (
-          <OverviewPanel
-            dashboard={dashboard}
-            canSeeMoney={atLeast(role, "manager")}
-            onViewOrders={() => setTab("orders")}
-            onSelectOrder={(id) => {
-              void getAdminOrderFn({ data: { orderId: id } }).then(setSelectedOrder);
-              setTab("orders");
-            }}
-          />
-        )}
-
-        {tab === "pos" && <PosPanel />}
-        {tab === "loyalty" && <LoyaltyPanel />}
-        {tab === "demo-till" && atLeast(role, "manager") && <DemoTill />}
-        {tab === "orders" && (
-          <OrdersPanel
-            orders={orders}
-            {...(atLeast(role, "manager")
-              ? {
-                  onArchive: archiveOrder,
-                  showArchived,
-                  onToggleArchived: toggleArchived,
-                }
-              : {})}
-            {...(hasMoreOrders ? { onLoadMore: loadMoreOrders } : {})}
-            selected={selectedOrder}
-            onSelect={async (id) =>
-              setSelectedOrder(await getAdminOrderFn({ data: { orderId: id } }))
-            }
-            onTransition={async (orderId, toStatus) => {
-              await transitionAdminOrderFn({ data: { orderId, toStatus } });
-              await refreshAndShare("orders");
-            }}
-            canConfirmPayment={atLeast(role, "manager")}
-            onConfirmPayment={async (orderId, bankReference, amountReceived) => {
-              const result = await confirmOrderPaymentFn({
-                data: { orderId, bankReference, amountReceived },
-              });
-              await refreshAndShare("payments");
-              return result;
-            }}
-            onTakeInStorePayment={async (orderId, tender) => {
-              const result = await takeInStorePaymentFn({ data: { orderId, tender } });
-              await refreshAndShare("payments");
-              return result;
-            }}
-          />
-        )}
-        {tab === "deliveries" && (
-          <OrdersPanel
-            orders={fulfilment}
-            selected={selectedOrder}
-            onSelect={async (id) =>
-              setSelectedOrder(await getAdminOrderFn({ data: { orderId: id } }))
-            }
-            onTransition={async (orderId, toStatus) => {
-              await transitionAdminOrderFn({ data: { orderId, toStatus } });
-              await refreshAndShare("orders");
-            }}
-            canConfirmPayment={atLeast(role, "manager")}
-            onConfirmPayment={async (orderId, bankReference, amountReceived) => {
-              const result = await confirmOrderPaymentFn({
-                data: { orderId, bankReference, amountReceived },
-              });
-              await refreshAndShare("payments");
-              return result;
-            }}
-            onTakeInStorePayment={async (orderId, tender) => {
-              const result = await takeInStorePaymentFn({ data: { orderId, tender } });
-              await refreshAndShare("payments");
-              return result;
-            }}
-          />
-        )}
-        {tab === "products" && (
-          <>
-            {focus?.kind === "product" && (
-              <SearchFocus label={focus.label} onClear={() => setFocus(null)} />
-            )}
-            <ProductsPanel
-              products={
-                focus?.kind === "product" ? products.filter((p) => p.id === focus.id) : products
-              }
-              editingProduct={editingProduct}
-              setEditingProduct={setEditingProduct}
-              onSaved={() => refreshAndShare("products")}
-              canEdit={atLeast(role, "manager")}
-            />
-          </>
-        )}
-        {tab === "inventory" && (
-          <>
-            <InventoryPanel
-              canManage={atLeast(role, "manager")}
-              onEditProduct={(id) => setEditingProduct(id)}
-            />
-            {atLeast(role, "manager") && (
-              <ProductEditDialog
-                products={products}
-                editingProduct={editingProduct}
-                setEditingProduct={setEditingProduct}
-                onSaved={() => refreshAndShare("products")}
-              />
-            )}
-          </>
-        )}
-        {tab === "payments" && <PaymentsPanel />}
-        {tab === "audit" && <AuditPanel storeId={storeId} />}
-        {tab === "waivers" && <WaiversPanel />}
-        {tab === "id-checks" && <IdChecksPanel canResetAttempts={atLeast(role, "admin")} />}
-        {tab === "clinical" && <ClinicalDocsPanel />}
-        {tab === "customers" && (
-          <CustomersPanel
-            focusLabel={focus?.kind === "customer" ? focus.label : null}
-            onClearFocus={() => setFocus(null)}
-            canEditUsername={atLeast(role, "manager")}
-            canDelete={atLeast(role, "admin")}
-            storeId={storeId}
-            showStore={scope.stores.length > 1}
-          />
-        )}
-        {tab === "settings" && (
-          <>
-            <ReceiptSettingsPanel />
-            <PurchaseLimitsCard />
-            <PlugSettingsCard />
-          </>
-        )}
-        <Dialog open={saleOpen !== null} onOpenChange={(o) => !o && setSaleOpen(null)}>
-          <DialogContent>
-            {saleOpen && (
-              <>
-                <DialogHeader>
-                  <DialogTitle>{saleOpen.receipt_number}</DialogTitle>
-                  <DialogDescription>
-                    Till sale · {statusLabel(saleOpen.status)} · {rand(Number(saleOpen.total))} ·{" "}
-                    {new Date(saleOpen.created_at).toLocaleString("en-ZA")}
-                  </DialogDescription>
-                </DialogHeader>
-                <ReceiptActions saleId={saleOpen.id} />
-                <p className="text-xs text-muted-foreground">
-                  To void or refund, a manager opens POS and finds this receipt number.
-                </p>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
-        {tab === "promotions" && <EmailCampaignsPanel />}
-        {tab === "reports" && <SalesReportsPanel canEmail={atLeast(role, "manager")} />}
-        {tab === "newsroom" && atLeast(role, "manager") && <NewsroomPanel />}
-        {tab === "stores" && atLeast(role, "admin") && <StoresPanel />}
-        {tab === "staff" && atLeast(role, "manager") && <StaffPanel role={role} myId={user.id} />}
-        {tab === "billing" && atLeast(role, "manager") && <BillingPanel role={role} />}
-        {tab === "notifications" && atLeast(role, "manager") && (
-          <NotificationsPanel team={team} role={role} />
-        )}
-        {(tab === "events" || (tab === "newsroom" && !atLeast(role, "manager"))) && (
-          <div className="grid h-64 place-items-center rounded-xl border border-dashed border-border text-center">
-            <div>
-              <p className="font-display text-sm font-bold uppercase">{tab}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                This module remains outside Milestone 2.
-              </p>
-            </div>
-          </div>
+        {renderPanels(
+          <div className="flex flex-col gap-4">
+            <PushCard push={push} pwa={pwa} compact />
+            {overviewPanel}
+            {push.state === "on" && <PushCard push={push} pwa={pwa} />}
+          </div>,
         )}
       </main>
+      <AdminInstallPrompt pwa={pwa} />
     </div>
   );
 }
