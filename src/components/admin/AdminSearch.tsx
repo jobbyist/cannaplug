@@ -105,7 +105,7 @@ export function AdminSearch({
       <Input
         ref={input}
         className="pl-9 pr-14"
-        placeholder="Search orders, customers, products, receipts…"
+        placeholder="Search orders, customers, products…"
         aria-label="Search the admin panel"
         role="combobox"
         aria-expanded={showPanel}

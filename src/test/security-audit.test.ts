@@ -149,6 +149,8 @@ const DATA_LAYERS: Record<string, string[]> = {
     "confirmOrderPayment",
   ],
   "src/lib/pos-data.server.ts": ["friendlyPosError"],
+  // vapidFromEnv only reads server config; runPushDispatch is the cron job (bearer-checked route, no user input).
+  "src/lib/push/push.server.ts": ["vapidFromEnv", "runPushDispatch"],
   "src/lib/inventory-data.server.ts": [],
   "src/lib/sales-report.server.ts": [],
   // idCreditsOpen is the public yes/no for the sign-up form; the rest pass p_actor and the RPCs check the role.

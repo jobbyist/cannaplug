@@ -50,6 +50,7 @@ import { Route as ApiPublicNewsroomRunRouteImport } from './routes/api/public/ne
 import { Route as ApiPublicNotificationsDispatchRouteImport } from './routes/api/public/notifications/dispatch'
 import { Route as ApiPublicPaymentsPayfastItnRouteImport } from './routes/api/public/payments/payfast-itn'
 import { Route as ApiPublicPaymentsPaypalWebhookRouteImport } from './routes/api/public/payments/paypal-webhook'
+import { Route as ApiPublicPushDispatchRouteImport } from './routes/api/public/push/dispatch'
 import { Route as ApiPublicSignaturesWebhookRouteImport } from './routes/api/public/signatures/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -261,6 +262,11 @@ const ApiPublicPaymentsPaypalWebhookRoute =
     path: '/api/public/payments/paypal-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPushDispatchRoute = ApiPublicPushDispatchRouteImport.update({
+  id: '/api/public/push/dispatch',
+  path: '/api/public/push/dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSignaturesWebhookRoute =
   ApiPublicSignaturesWebhookRouteImport.update({
     id: '/api/public/signatures/webhook',
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/api/public/notifications/dispatch': typeof ApiPublicNotificationsDispatchRoute
   '/api/public/payments/payfast-itn': typeof ApiPublicPaymentsPayfastItnRoute
   '/api/public/payments/paypal-webhook': typeof ApiPublicPaymentsPaypalWebhookRoute
+  '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/signatures/webhook': typeof ApiPublicSignaturesWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -354,6 +361,7 @@ export interface FileRoutesByTo {
   '/api/public/notifications/dispatch': typeof ApiPublicNotificationsDispatchRoute
   '/api/public/payments/payfast-itn': typeof ApiPublicPaymentsPayfastItnRoute
   '/api/public/payments/paypal-webhook': typeof ApiPublicPaymentsPaypalWebhookRoute
+  '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/signatures/webhook': typeof ApiPublicSignaturesWebhookRoute
 }
 export interface FileRoutesById {
@@ -399,6 +407,7 @@ export interface FileRoutesById {
   '/api/public/notifications/dispatch': typeof ApiPublicNotificationsDispatchRoute
   '/api/public/payments/payfast-itn': typeof ApiPublicPaymentsPayfastItnRoute
   '/api/public/payments/paypal-webhook': typeof ApiPublicPaymentsPaypalWebhookRoute
+  '/api/public/push/dispatch': typeof ApiPublicPushDispatchRoute
   '/api/public/signatures/webhook': typeof ApiPublicSignaturesWebhookRoute
 }
 export interface FileRouteTypes {
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/api/public/notifications/dispatch'
     | '/api/public/payments/payfast-itn'
     | '/api/public/payments/paypal-webhook'
+    | '/api/public/push/dispatch'
     | '/api/public/signatures/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -489,6 +499,7 @@ export interface FileRouteTypes {
     | '/api/public/notifications/dispatch'
     | '/api/public/payments/payfast-itn'
     | '/api/public/payments/paypal-webhook'
+    | '/api/public/push/dispatch'
     | '/api/public/signatures/webhook'
   id:
     | '__root__'
@@ -533,6 +544,7 @@ export interface FileRouteTypes {
     | '/api/public/notifications/dispatch'
     | '/api/public/payments/payfast-itn'
     | '/api/public/payments/paypal-webhook'
+    | '/api/public/push/dispatch'
     | '/api/public/signatures/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -578,6 +590,7 @@ export interface RootRouteChildren {
   ApiPublicNotificationsDispatchRoute: typeof ApiPublicNotificationsDispatchRoute
   ApiPublicPaymentsPayfastItnRoute: typeof ApiPublicPaymentsPayfastItnRoute
   ApiPublicPaymentsPaypalWebhookRoute: typeof ApiPublicPaymentsPaypalWebhookRoute
+  ApiPublicPushDispatchRoute: typeof ApiPublicPushDispatchRoute
   ApiPublicSignaturesWebhookRoute: typeof ApiPublicSignaturesWebhookRoute
 }
 
@@ -870,6 +883,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsPaypalWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push/dispatch': {
+      id: '/api/public/push/dispatch'
+      path: '/api/public/push/dispatch'
+      fullPath: '/api/public/push/dispatch'
+      preLoaderRoute: typeof ApiPublicPushDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/signatures/webhook': {
       id: '/api/public/signatures/webhook'
       path: '/api/public/signatures/webhook'
@@ -922,6 +942,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicNotificationsDispatchRoute: ApiPublicNotificationsDispatchRoute,
   ApiPublicPaymentsPayfastItnRoute: ApiPublicPaymentsPayfastItnRoute,
   ApiPublicPaymentsPaypalWebhookRoute: ApiPublicPaymentsPaypalWebhookRoute,
+  ApiPublicPushDispatchRoute: ApiPublicPushDispatchRoute,
   ApiPublicSignaturesWebhookRoute: ApiPublicSignaturesWebhookRoute,
 }
 export const routeTree = rootRouteImport
