@@ -16,12 +16,16 @@ const READY_TIMEOUT_MS = 8000;
 
 async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
+  // Only the admin worker (scope /admin) carries push; never accept another registration.
+  const isAdmin = (r: ServiceWorkerRegistration | undefined | null) =>
+    !!r && new URL(r.scope).pathname.startsWith("/admin");
   const existing = await navigator.serviceWorker.getRegistration("/admin");
-  if (existing) return existing;
-  return Promise.race([
+  if (isAdmin(existing)) return existing!;
+  const ready = await Promise.race([
     navigator.serviceWorker.ready,
     new Promise<null>((r) => setTimeout(() => r(null), READY_TIMEOUT_MS)),
   ]);
+  return isAdmin(ready) ? ready : null;
 }
 
 const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) => {
@@ -106,12 +110,17 @@ export function useStaffPush(enabled: boolean) {
       }
       const reg = await registration();
       if (!reg) throw new Error("The app is still starting. Try again in a moment.");
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
-        }));
+      const key = urlBase64ToUint8Array(publicKey);
+      let sub = await reg.pushManager.getSubscription();
+      // A subscription made with an older server key can never receive: replace it.
+      if (sub && !sameKey(sub.options?.applicationServerKey, key)) {
+        await sub.unsubscribe().catch(() => undefined);
+        sub = null;
+      }
+      sub ??= await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key as BufferSource,
+      });
       await save(sub);
       setState("on");
       await sendTestPushFn({ data: { endpoint: sub.endpoint } }).catch(() => undefined);
