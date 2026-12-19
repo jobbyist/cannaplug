@@ -2332,3 +2332,13 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests:** `src/test/db/loyalty-manual-points.test.ts` (balance, lifetime, ledger, audit; idempotency; budtenders, members and self-grants refused — mutation check on the role gate; limits; no browser access), `src/test/loyalty-add-points.test.tsx` (limits, one request with a key, retry reuses the key).
 - **Rollback:** run the rollback SQL (the tool goes; points already added stay with members) and redeploy the previous build.
 - **Done for the owner (18 Dec 2026):** 4 points added for Elias Mogashoa through `loyalty_add_points` (actor: the shop's main admin account, reason "Added at the owner's request"): balance 14 → 18, lifetime 79 → 83, one `manual` ledger row and one `loyalty_points_added` audit row.
+
+## 19 Dec 2026 — Store 2 prices no longer touch the main store (fix/store-price-editor)
+
+- **Purpose:** the client set Store 2 prices by uploading a product CSV. A CSV (and the product editor's regular price) only edits the shared price, so main-store prices moved too.
+- **Data fix (hosted only, no migration, on the owner's request):** of the two CSV imports on 18 Dec (22:32 and 22:49 UTC), 17 products ended at a price different from before. For those 17, the main-store price was set back to its earlier value (from `product_price_history`) and the new price was saved as a Store 2 till price through `admin_store_price_set` (audited, actor: the account that ran the import). The other 125 touched products ended at their original price, so nothing changed for them. No products were on sale.
+- **Code:** the product editor shows a "Till price at <store> only" field when a second store is selected in the switcher (saved separately; the regular price stays shared). The editor text and the CSV dialog now say that those prices are shared by every store.
+- **Files:** `src/components/admin/ProductEditDialog.tsx`, `ProductCsv.tsx`, `src/test/product-edit-store-price.test.tsx`.
+- **Tests:** unit and component suite 1244/1244; tsc and eslint clean.
+- **Owner actions:** Store 2 is still hidden from customers until it is activated in Admin → Stores. Use the product's Store 2 price (or Admin → Stores) for Store 2 prices, not the CSV.
+- **Rollback:** redeploy the previous build. The 17 price restores are in the audit log and price history.

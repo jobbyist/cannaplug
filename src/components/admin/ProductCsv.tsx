@@ -111,7 +111,9 @@ export function ProductCsv({ onSaved }: { onSaved: () => Promise<void> }) {
             <DialogTitle>Upload or edit products with a spreadsheet</DialogTitle>
             <DialogDescription>
               Download the template or your current products, edit them in Excel or Google Sheets,
-              save as CSV and upload. You see every change before anything is saved.
+              save as CSV and upload. You see every change before anything is saved. Prices in a
+              spreadsheet are the shared prices used by every store. For a different price at one
+              store, open the product and use its store price, or Admin → Stores.
             </DialogDescription>
           </DialogHeader>
 
