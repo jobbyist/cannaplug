@@ -2348,3 +2348,13 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Purpose:** review of #137. If the product saves but the store price does not, the editor now says so (the product is saved; only the store price failed) instead of a generic error. A failed load of the current store price shows a warning.
 - **Files:** `src/components/admin/ProductEditDialog.tsx`, `src/test/product-edit-store-price.test.tsx`. No migration.
 - **Tests:** product editor tests 10/10; tsc and eslint clean. **Rollback:** redeploy the previous build.
+
+## 19 Dec 2026 — Store prices upload: set a store's till prices from a spreadsheet (feat/mvp-store-price-csv)
+
+- **Purpose:** the client sets Store 2 prices from a spreadsheet. The normal product upload changes the shared price, so this adds an upload that changes only one store's till prices.
+- **How it works:** Products → **Store prices (CSV)** (only shown when a second store exists) → pick the store → **Download** its current prices (`sku,name,price`) → edit the price column → upload → preview (set / back to shop price / unchanged / problem rows, each as from → to) → **Save**. Only `sku` and `price` are read; names and everything else in the file are ignored. A price equal to the shop price clears that store's own price. Unknown or repeated SKUs and bad prices are listed as problems and nothing is saved until they are fixed. The main store is refused (it uses the shop prices); managers and admins only; the store is checked on the server.
+- **Safety:** the save writes only through `admin_store_price_set` (store price only, audited as `store_price_set`, idempotent per product). The shared `products.price_rand` is never touched. Online prices stay shared; store prices apply at the till.
+- **Files:** `src/lib/store-price-csv.ts` (planner), `src/lib/product-csv.server.ts` and `.functions.ts` (export, preview, commit), `src/components/admin/StorePriceCsv.tsx`, `ProductCsv.tsx`, `src/test/store-price-csv.test.ts`. No migration.
+- **Tests:** planner tests (set, clear, unchanged, on-sale products, unknown and repeated SKUs, export); full app suite 1250/1250; tsc and eslint clean.
+- **Owner actions:** none new. Store 2 is still hidden from customers until activated in Admin → Stores.
+- **Rollback:** redeploy the previous build; saved store prices stay in the audit log and can be cleared per product.
