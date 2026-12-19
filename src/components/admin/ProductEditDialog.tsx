@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fromLocalInput, saleProblem, toLocalInput } from "@/lib/sale-price";
 import { supabase } from "@/integrations/supabase/client";
+import { listStorePricesFn, setStorePriceFn } from "@/lib/stores.functions";
+import { useStoreScope } from "@/lib/store-scope";
 import {
   attachProductImageFn,
   createProductImageUploadFn,
@@ -145,6 +147,32 @@ export function ProductEditDialog({
   // The warning the manager has already seen and chosen to save past (compared as text, so editing the name asks again).
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Which store the admin is looking at. The regular price below is shared by every store; another store's own till
+  // price is set here too, so changing it can never move the main store's price.
+  const { stores, storeId: scopeStoreId } = useStoreScope();
+  const otherStore = stores.find((s) => s.id === scopeStoreId && !s.is_default) ?? null;
+  const [storePrice, setStorePrice] = useState<string>("");
+  const [storePriceWas, setStorePriceWas] = useState<string>("");
+  useEffect(() => {
+    setStorePrice("");
+    setStorePriceWas("");
+    if (!otherStore || !product) return;
+    let live = true;
+    listStorePricesFn({ data: { storeId: otherStore.id } })
+      .then((rows) => {
+        if (!live) return;
+        const mine = rows.find((r) => r.id === product.id)?.store_price;
+        const v = mine == null ? "" : String(mine);
+        setStorePrice(v);
+        setStorePriceWas(v);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // Reload only when the store or product changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otherStore?.id, product?.id]);
 
   useEffect(() => {
     setForm(toForm(product));
@@ -203,6 +231,16 @@ export function ProductEditDialog({
           },
         },
       });
+      if (otherStore && product && storePrice !== storePriceWas) {
+        await setStorePriceFn({
+          data: {
+            productId: product.id,
+            storeId: otherStore.id,
+            price: storePrice === "" ? null : Number(storePrice),
+            key: `editor-${product.id}-${otherStore.id}-${Date.now()}`,
+          },
+        });
+      }
       setEditingProduct(null);
       await onSaved();
     } catch (e) {
@@ -252,7 +290,8 @@ export function ProductEditDialog({
             {editingProduct === "new" ? "Add product" : `Edit ${product?.name ?? "product"}`}
           </DialogTitle>
           <DialogDescription>
-            Prices keep their history. Changes apply online and at the till as soon as you save.
+            Prices keep their history. The regular price below is shared by every store and applies
+            online and at the till as soon as you save.
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
@@ -289,6 +328,29 @@ export function ProductEditDialog({
                 onChange={(e) => setForm((f) => ({ ...f, price_rand: Number(e.target.value) }))}
               />
             </div>
+            {otherStore && editingProduct !== "new" && (
+              <div
+                className="space-y-1 rounded-md border border-gold/60 bg-cream p-3 sm:col-span-2"
+                data-testid="store-price-field"
+              >
+                <Label htmlFor="product-store-price">
+                  Till price at {otherStore.name} only (R)
+                </Label>
+                <Input
+                  id="product-store-price"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  placeholder="Blank = same as the regular price"
+                  value={storePrice}
+                  onChange={(e) => setStorePrice(e.target.value)}
+                />
+                <p className="text-[0.65rem] text-muted-foreground">
+                  Only the {otherStore.name} till uses this. The regular price above is shared by
+                  every store, so change it only when the price should change everywhere.
+                </p>
+              </div>
+            )}
             <div className="space-y-1">
               <Label htmlFor="product-sale">Sale price (R, optional)</Label>
               <Input
