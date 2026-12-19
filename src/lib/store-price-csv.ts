@@ -74,6 +74,10 @@ export function planStorePriceCsv(
       continue;
     }
     const to = Number(row.price);
+    if (!Number.isFinite(to) || to <= 0) {
+      plan.issues.push({ line: row.line, sku: row.sku, problem: "Price must be more than R0." });
+      continue;
+    }
     const shop = shopPrice(p);
     const from = current.get(p.id) ?? null;
     const change = { line: row.line, sku: row.sku, name: p.name, productId: p.id, from, shop };
