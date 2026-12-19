@@ -143,6 +143,8 @@ async function storePricingContext(userId: string, storeId: string) {
   ]);
   if (error) throw error;
   if (prices.error) throw prices.error;
+  if ((products ?? []).length >= 5000)
+    throw new Error("The catalogue is larger than this upload can read (5,000 products).");
   const current = new Map(
     ((prices.data ?? []) as unknown as { product_id: string; price: number | string }[]).map(
       (r) => [r.product_id, Number(r.price)],
@@ -184,6 +186,7 @@ export async function commitStorePriceCsv(
       p_actor: userId,
       p_product: ch.productId,
       p_store: c.store.id,
+      // null clears the store's own price (the function accepts null).
       p_price: ch.to as number,
       p_idempotency_key: `${key}:${ch.productId}`,
     });

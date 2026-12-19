@@ -247,7 +247,7 @@ export function ProductEditDialog({
           });
         } catch (e) {
           // The product itself is already saved; only the store price failed.
-          setStorePriceWas(storePriceWas);
+          // storePriceWas stays as it is, so the next Save retries the store price.
           setMessage(
             `The product was saved, but the ${otherStore.name} price was not: ${e instanceof Error ? e.message : "please try again"}. Fix it and press Save again.`,
           );
@@ -357,6 +357,7 @@ export function ProductEditDialog({
                   step="0.01"
                   placeholder="Blank = same as the regular price"
                   value={storePrice}
+                  disabled={storePriceLoadFailed}
                   onChange={(e) => setStorePrice(e.target.value)}
                 />
                 {storePriceLoadFailed && (

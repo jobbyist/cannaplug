@@ -2358,3 +2358,8 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests:** planner tests (set, clear, unchanged, on-sale products, unknown and repeated SKUs, export); full app suite 1250/1250; tsc and eslint clean.
 - **Owner actions:** none new. Store 2 is still hidden from customers until activated in Admin → Stores.
 - **Rollback:** redeploy the previous build; saved store prices stay in the audit log and can be cleared per product.
+
+## 19 Dec 2026 — Review follow-up for #138 and #139 (fix/store-price-csv-review)
+
+- **Purpose:** automated review of the store-price work arrived after merge. Real findings fixed: the store price box is switched off if the current store price could not be loaded; the store-prices upload refuses to run on a catalogue of 5,000+ products instead of silently cutting it off; a non-positive or non-numeric price is a problem row. Checked, no change: clearing a store price already sends null, which the database function accepts; the test's issue order was already correct.
+- **Files:** `ProductEditDialog.tsx`, `product-csv.server.ts`, `store-price-csv.ts`. No migration. **Tests:** store price and editor tests pass; tsc and eslint clean. **Rollback:** redeploy the previous build.
