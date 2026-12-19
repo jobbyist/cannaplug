@@ -2342,3 +2342,9 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests:** unit and component suite 1244/1244; tsc and eslint clean.
 - **Owner actions:** Store 2 is still hidden from customers until it is activated in Admin → Stores. Use the product's Store 2 price (or Admin → Stores) for Store 2 prices, not the CSV.
 - **Rollback:** redeploy the previous build. The 17 price restores are in the audit log and price history.
+
+## 19 Dec 2026 — Product editor: clearer store-price errors (fix/store-price-editor-errors)
+
+- **Purpose:** review of #137. If the product saves but the store price does not, the editor now says so (the product is saved; only the store price failed) instead of a generic error. A failed load of the current store price shows a warning.
+- **Files:** `src/components/admin/ProductEditDialog.tsx`, `src/test/product-edit-store-price.test.tsx`. No migration.
+- **Tests:** product editor tests 10/10; tsc and eslint clean. **Rollback:** redeploy the previous build.

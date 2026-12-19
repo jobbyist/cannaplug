@@ -153,9 +153,11 @@ export function ProductEditDialog({
   const otherStore = stores.find((s) => s.id === scopeStoreId && !s.is_default) ?? null;
   const [storePrice, setStorePrice] = useState<string>("");
   const [storePriceWas, setStorePriceWas] = useState<string>("");
+  const [storePriceLoadFailed, setStorePriceLoadFailed] = useState(false);
   useEffect(() => {
     setStorePrice("");
     setStorePriceWas("");
+    setStorePriceLoadFailed(false);
     if (!otherStore || !product) return;
     let live = true;
     listStorePricesFn({ data: { storeId: otherStore.id } })
@@ -166,7 +168,9 @@ export function ProductEditDialog({
         setStorePrice(v);
         setStorePriceWas(v);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (live) setStorePriceLoadFailed(true);
+      });
     return () => {
       live = false;
     };
@@ -232,14 +236,24 @@ export function ProductEditDialog({
         },
       });
       if (otherStore && product && storePrice !== storePriceWas) {
-        await setStorePriceFn({
-          data: {
-            productId: product.id,
-            storeId: otherStore.id,
-            price: storePrice === "" ? null : Number(storePrice),
-            key: `editor-${product.id}-${otherStore.id}-${Date.now()}`,
-          },
-        });
+        try {
+          await setStorePriceFn({
+            data: {
+              productId: product.id,
+              storeId: otherStore.id,
+              price: storePrice === "" ? null : Number(storePrice),
+              key: `editor-${product.id}-${otherStore.id}-${Date.now()}`,
+            },
+          });
+        } catch (e) {
+          // The product itself is already saved; only the store price failed.
+          setStorePriceWas(storePriceWas);
+          setMessage(
+            `The product was saved, but the ${otherStore.name} price was not: ${e instanceof Error ? e.message : "please try again"}. Fix it and press Save again.`,
+          );
+          await onSaved();
+          return;
+        }
       }
       setEditingProduct(null);
       await onSaved();
@@ -345,6 +359,12 @@ export function ProductEditDialog({
                   value={storePrice}
                   onChange={(e) => setStorePrice(e.target.value)}
                 />
+                {storePriceLoadFailed && (
+                  <p className="text-[0.65rem] text-destructive" role="alert">
+                    Could not load the current {otherStore.name} price. Close and reopen this
+                    product before changing it.
+                  </p>
+                )}
                 <p className="text-[0.65rem] text-muted-foreground">
                   Only the {otherStore.name} till uses this. The regular price above is shared by
                   every store, so change it only when the price should change everywhere.
