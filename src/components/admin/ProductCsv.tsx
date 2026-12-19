@@ -14,6 +14,7 @@ import {
   previewProductCsvFn,
 } from "@/lib/product-csv.functions";
 import { productCsvTemplate } from "@/lib/product-csv";
+import { StorePriceCsv } from "@/components/admin/StorePriceCsv";
 
 type Preview = Awaited<ReturnType<typeof previewProductCsvFn>>;
 type Result = Awaited<ReturnType<typeof commitProductCsvFn>>;
@@ -99,6 +100,7 @@ export function ProductCsv({ onSaved }: { onSaved: () => Promise<void> }) {
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <FileSpreadsheet size={14} /> CSV upload / edit
       </Button>
+      <StorePriceCsv onSaved={onSaved} />
       <Dialog
         open={open}
         onOpenChange={(o) => {
@@ -113,7 +115,7 @@ export function ProductCsv({ onSaved }: { onSaved: () => Promise<void> }) {
               Download the template or your current products, edit them in Excel or Google Sheets,
               save as CSV and upload. You see every change before anything is saved. Prices in a
               spreadsheet are the shared prices used by every store. For a different price at one
-              store, open the product and use its store price, or Admin → Stores.
+              store, use "Store prices (CSV)" or the product's store price.
             </DialogDescription>
           </DialogHeader>
 

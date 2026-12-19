@@ -116,3 +116,87 @@ export function friendly(message: string): string {
       return "The upload could not be saved, so nothing was changed. Download the products again and retry.";
   }
 }
+
+// ---------------------------------------------------------------- one store's prices
+
+async function storePricingContext(userId: string, storeId: string) {
+  await assertRole(userId, "manager");
+  const { resolveWriteStore } = await import("@/lib/stores.server");
+  const store = await resolveWriteStore(userId, storeId);
+  const { data: s, error: sErr } = await supabaseAdmin
+    .from("stores")
+    .select("id,name,is_default")
+    .eq("id", store)
+    .single();
+  if (sErr) throw sErr;
+  if (s.is_default)
+    throw new Error(
+      "The main store uses the shop prices. Use the normal product upload for those.",
+    );
+  const [{ data: products, error }, prices] = await Promise.all([
+    supabaseAdmin
+      .from("products")
+      .select("id,sku,name,price_rand,regular_price_rand")
+      .neq("id", CUSTOM_ITEM_PRODUCT_ID)
+      .range(0, 4999),
+    supabaseAdmin.rpc("admin_store_prices_list", { p_actor: userId, p_store: store }),
+  ]);
+  if (error) throw error;
+  if (prices.error) throw prices.error;
+  const current = new Map(
+    ((prices.data ?? []) as unknown as { product_id: string; price: number | string }[]).map(
+      (r) => [r.product_id, Number(r.price)],
+    ),
+  );
+  return { store: s as { id: string; name: string }, products: products ?? [], current };
+}
+
+/** Manager+: this store's prices as a CSV (sku, name, price) to edit and upload back. */
+export async function exportStorePricesCsv(userId: string, storeId: string) {
+  const { storePricesToCsv } = await import("@/lib/store-price-csv");
+  const c = await storePricingContext(userId, storeId);
+  return { csv: storePricesToCsv(c.products, c.current), storeName: c.store.name };
+}
+
+/** Manager+: dry run of a store price file. Writes nothing. */
+export async function previewStorePriceCsv(userId: string, storeId: string, csv: string) {
+  const { planStorePriceCsv } = await import("@/lib/store-price-csv");
+  if (csv.length > MAX_BYTES) throw new Error("That file is over 2 MB.");
+  const c = await storePricingContext(userId, storeId);
+  return { storeName: c.store.name, ...planStorePriceCsv(csv, c.products, c.current) };
+}
+
+/** Manager+: re-plans against today's prices and saves each store price (audited one by one; a repeat of the same key is safe). */
+export async function commitStorePriceCsv(
+  userId: string,
+  storeId: string,
+  csv: string,
+  key: string,
+) {
+  const { planStorePriceCsv } = await import("@/lib/store-price-csv");
+  if (csv.length > MAX_BYTES) throw new Error("That file is over 2 MB.");
+  const c = await storePricingContext(userId, storeId);
+  const p = planStorePriceCsv(csv, c.products, c.current);
+  if (p.issues.length) throw new Error(`Fix the ${p.issues.length} problem rows before saving.`);
+  let done = 0;
+  for (const ch of [...p.sets, ...p.clears]) {
+    const { error } = await supabaseAdmin.rpc("admin_store_price_set", {
+      p_actor: userId,
+      p_product: ch.productId,
+      p_store: c.store.id,
+      p_price: ch.to as number,
+      p_idempotency_key: `${key}:${ch.productId}`,
+    });
+    if (error)
+      throw new Error(
+        `${friendly(error.message)} ${done} of ${p.sets.length + p.clears.length} prices were saved before this stopped (${ch.sku}); upload the file again to finish.`,
+      );
+    done += 1;
+  }
+  return {
+    storeName: c.store.name,
+    set: p.sets.length,
+    cleared: p.clears.length,
+    unchanged: p.unchanged,
+  };
+}
