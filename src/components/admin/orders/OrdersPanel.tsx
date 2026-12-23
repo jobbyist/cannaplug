@@ -106,8 +106,8 @@ export function OrdersPanel({
   // checks the amount), not by a bare status change.
   const next = selected ? nextStatuses(selected.status, selected.delivery_method) : [];
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-      <div>
+    <div className={`grid gap-6 ${selected ? "@4xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+      <div className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-xl font-extrabold uppercase">Orders</h1>
           {onToggleArchived && (
@@ -129,7 +129,7 @@ export function OrdersPanel({
         )}
       </div>
       {selected && (
-        <aside className="rounded-xl border border-border bg-card p-5">
+        <aside className="admin-stick order-first min-w-0 rounded-xl border border-border bg-card p-5 @4xl:order-none">
           <div className="mb-4 flex items-start justify-between">
             <div>
               <p className="flex items-center gap-2 font-display text-lg font-bold">

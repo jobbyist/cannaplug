@@ -144,7 +144,7 @@ function AccountBody({ view }: { view: PayfastAccountView | null }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @3xl:grid-cols-2">
         <div>
           <h3 className="mb-2 flex items-center gap-1 text-xs font-bold uppercase">
             <CalendarClock size={13} /> Payout schedule

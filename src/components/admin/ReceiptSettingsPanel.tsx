@@ -85,7 +85,7 @@ export function ReceiptSettingsPanel() {
       <p className="mb-4 text-xs text-muted-foreground">
         What prints on every till receipt. Managers only.
       </p>
-      <div className="grid gap-6 lg:grid-cols-[1fr_auto]">
+      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {text("trading_name", "Trading name")}
           {text("legal_name", "Legal name")}

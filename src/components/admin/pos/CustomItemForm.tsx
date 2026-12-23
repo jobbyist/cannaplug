@@ -56,7 +56,7 @@ export function CustomItemForm({ onAdd }: { onAdd: (line: CartLine) => void }) {
         For something that isn&apos;t in the product list. It is added to this sale only and is not
         saved as a product.
       </p>
-      <div className="grid gap-2 sm:grid-cols-[1fr_8rem_5rem]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_5rem]">
         <div className="grid gap-1">
           <Label htmlFor="pos-custom-name">Item name</Label>
           <Input

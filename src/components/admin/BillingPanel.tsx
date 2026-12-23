@@ -5,6 +5,7 @@ import {
   CircleCheck,
   ExternalLink,
   Link2,
+  MessageCircle,
   Pause,
   Play,
   Settings2,
@@ -35,9 +36,9 @@ import { Input } from "@/components/ui/input";
 import { atLeast, type StaffRole } from "@/lib/admin-nav";
 import { notifyAdminTabs } from "@/lib/admin-sync";
 import {
+  CONTACT_WEBMASTER_MESSAGE,
   DEACTIVATE_WARNING,
   DOMAIN_MANAGE_MESSAGE,
-  VERIFYNOW_PAYFAST as VN,
   daysUntil,
   dueLabel,
   formatDay,
@@ -67,6 +68,7 @@ const LOGOS: Record<string, string> = {
   "shopify-admin-api": "/billing/shopify.png",
   "payfast-gateway": "/billing/payfast.png",
   "verifynow-id": "/billing/verifynow.png",
+  "vercel-hosting": "/billing/vercel.svg",
 };
 
 const STATUS_LABEL: Record<BillingStatus, string> = {
@@ -100,53 +102,23 @@ function AccountLogo({ account }: { account: BillingAccount }) {
   );
 }
 
-/** Payfast "Pay Now" button for ID Verification credits (VerifyNow). The admin chooses the amount. */
-function VerifyNowPayForm({ disabled }: { disabled: boolean }) {
-  return (
-    <form
-      name="PayFastPayNowForm"
-      action={VN.action}
-      method="post"
-      className="grid gap-2"
-      aria-label="Pay VerifyNow with Payfast"
-    >
-      <input type="hidden" name="cmd" value="_paynow" />
-      <input type="hidden" name="receiver" value={VN.receiver} />
-      <input type="hidden" name="return_url" value={VN.returnUrl} />
-      <input type="hidden" name="cancel_url" value={VN.cancelUrl} />
-      <input type="hidden" name="notify_url" value={VN.notifyUrl} />
-      <input type="hidden" name="item_name" maxLength={255} value={VN.itemName} />
-      <input type="hidden" name="item_description" maxLength={255} value={VN.itemDescription} />
-      <label className="grid gap-1 text-xs font-semibold" htmlFor="PayFastAmount">
-        Amount (R)
-        <Input
-          id="PayFastAmount"
-          type="number"
-          step=".01"
-          name="amount"
-          min={VN.minAmount}
-          placeholder={VN.minAmount}
-          defaultValue={VN.defaultAmount}
-          required
-          disabled={disabled}
-          className="max-w-40"
-        />
-      </label>
-      <input
-        type="image"
-        src={VN.buttonImage}
-        alt="Pay Now"
-        title="Pay Now with Payfast"
-        disabled={disabled}
-        className={`h-auto w-40 ${disabled ? "cursor-not-allowed opacity-40 grayscale" : ""}`}
-      />
-    </form>
-  );
-}
-
-function PayControl({ account, onManage }: { account: BillingAccount; onManage: () => void }) {
+function PayControl({
+  account,
+  paid,
+  onManage,
+}: {
+  account: BillingAccount;
+  paid: boolean;
+  onManage: () => void;
+}) {
   const off = account.status === "paused" || account.status === "cancelled";
-  if (account.payment_kind === "payfast_form") return <VerifyNowPayForm disabled={off} />;
+  // VerifyNow is paid through the developer: no pay button here, only how to reach them.
+  if (account.payment_kind === "payfast_form")
+    return (
+      <Button size="sm" variant="outline" onClick={onManage}>
+        <MessageCircle size={14} /> Contact webmaster
+      </Button>
+    );
   if (account.payment_kind === "manage")
     return (
       <Button size="sm" variant="outline" onClick={onManage}>
@@ -174,7 +146,11 @@ function PayControl({ account, onManage }: { account: BillingAccount; onManage: 
         {account.payment_note}
       </Button>
     );
-  return <span className="text-xs text-muted-foreground">No payment needed</span>;
+  return (
+    <span className="text-xs text-muted-foreground">
+      {paid ? "Paid. Nothing due now." : "No payment needed"}
+    </span>
+  );
 }
 
 /** Admins and managers track, pay, pause and cancel the recurring service costs. */
@@ -364,7 +340,7 @@ export function BillingPanel({ role }: { role: StaffRole | null }) {
         </p>
       )}
 
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid gap-4 @3xl:grid-cols-2">
         {q.data?.accounts.map((a) => {
           const paid = lastPaid(a.id);
           const next = nextDue(a);
@@ -431,7 +407,7 @@ export function BillingPanel({ role }: { role: StaffRole | null }) {
               </dl>
 
               <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
-                <PayControl account={a} onManage={() => setManage(a)} />
+                <PayControl account={a} paid={!!paid && !!next} onManage={() => setManage(a)} />
                 <div className="flex flex-wrap gap-2">
                   {isAdmin && a.status === "active" && (
                     <Button size="sm" variant="outline" onClick={() => openPaid(a)}>
@@ -526,7 +502,11 @@ export function BillingPanel({ role }: { role: StaffRole | null }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{manage?.name}</DialogTitle>
-            <DialogDescription>{DOMAIN_MANAGE_MESSAGE}</DialogDescription>
+            <DialogDescription>
+              {manage?.payment_kind === "payfast_form"
+                ? CONTACT_WEBMASTER_MESSAGE
+                : DOMAIN_MANAGE_MESSAGE}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button onClick={() => setManage(null)}>Close</Button>

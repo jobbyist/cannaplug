@@ -156,7 +156,7 @@ export function TillExpenses({
           </li>
         </ul>
       )}
-      <div className="grid gap-2 sm:grid-cols-[120px_160px_1fr_auto]">
+      <div className="grid gap-2 sm:grid-cols-[120px_160px_minmax(0,1fr)_auto]">
         <label className="grid gap-1 text-xs font-semibold">
           Amount (R)
           <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />

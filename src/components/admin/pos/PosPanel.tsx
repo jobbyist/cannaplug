@@ -585,7 +585,10 @@ export function SaleScreen({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_400px]" onKeyDown={onPanelKey}>
+    <div
+      className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_21rem] @5xl:gap-6 @5xl:grid-cols-[minmax(0,1fr)_25rem]"
+      onKeyDown={onPanelKey}
+    >
       {/* Search + results */}
       <div className={cardClass}>
         <div className="relative mb-3">
@@ -611,7 +614,7 @@ export function SaleScreen({
           />
         </div>
         <div
-          className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1"
+          className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap"
           role="group"
           aria-label="Filter by category"
         >
@@ -729,8 +732,8 @@ export function SaleScreen({
         </p>
       </div>
 
-      {/* Cart + payment */}
-      <div className="flex flex-col gap-4">
+      {/* Cart + payment: stays on screen while the product list scrolls, and scrolls by itself when it is taller. */}
+      <div className="admin-stick flex min-w-0 flex-col gap-4">
         {receipt && (
           <ReceiptCard
             demo={!!demo}
@@ -1446,7 +1449,7 @@ function SaleCard({
             · {sale.tenders.map((t) => `${t.method} ${rand(t.amount)}`).join(", ")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={statusVariant(sale.status)}>{sale.status.replace("_", " ")}</Badge>
           <span className="text-sm font-bold">{rand(sale.total)}</span>
           <Button

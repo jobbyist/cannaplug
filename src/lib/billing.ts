@@ -36,21 +36,6 @@ export interface BillingPaymentRow {
 export const DEACTIVATE_WARNING =
   "Deactivating this service could lead to platform functionality errors and backend service disruption. Contact your developer or account manager for confirmation before you deactivate any services.";
 
-/** Payfast "Pay Now" button settings for the ID Verification (VerifyNow) credits. */
-export const VERIFYNOW_PAYFAST = {
-  action: "https://payment.payfast.io/eng/process",
-  receiver: "25538645",
-  returnUrl: "https://cannaplug012.co.za/billing/verifynow/return",
-  cancelUrl: "https://cannaplug012.co.za/billing/verifynow/cancel",
-  notifyUrl: "https://cannaplug012.co.za/billing/verifynow/notify",
-  itemName: "Real-Time ID Verification API Credits",
-  itemDescription:
-    "Basic ID and passport number with free photo or document submission support and manual reviews. Includes user anonymization. Custom API integrated with VerifyNow. 500MB storage limit.",
-  buttonImage: "https://my.payfast.io/images/buttons/PayNow/Light-Large-PayNow.png",
-  minAmount: "5.00",
-  defaultAmount: "100",
-} as const;
-
 /** Which billing account each Payfast notify route belongs to. */
 export const BILLING_NOTIFY_SLUG = {
   payfast: "payfast-gateway",
@@ -62,6 +47,10 @@ export const BILLING_SERVICE_LABEL: Record<BillingService, string> = {
   payfast: "Payfast",
   verifynow: "VerifyNow",
 };
+
+/** VerifyNow credits are bought through the developer, not from this page (owner, 23 Dec 2026). */
+export const CONTACT_WEBMASTER_MESSAGE =
+  "Payments to this provider are made through your developer. Contact them for payment instructions.";
 
 export const DOMAIN_MANAGE_MESSAGE =
   "Your domain is still active. Contact your developer if you wish to extend your domain registration term, register a new domain or cancel/delete your domain.";

@@ -111,7 +111,7 @@ export function LoyaltyPanel({ canAddPoints = false }: { canAddPoints?: boolean 
       )}
 
       {customer && desk && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 @3xl:grid-cols-2">
           <section
             className="grid content-start gap-3 rounded-xl border border-border bg-card p-4"
             aria-label="Points rewards"

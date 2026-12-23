@@ -57,6 +57,7 @@ describe.skipIf(!DB_URL)("billing accounts (real PostgreSQL)", () => {
       "payfast-gateway",
       "verifynow-id",
       "godaddy-domain",
+      "vercel-hosting",
     ]);
     const by = (s: string) => rows.find((r) => r["slug"] === s)!;
     expect(by("payfast-gateway")).toMatchObject({
@@ -228,7 +229,7 @@ describe.skipIf(!DB_URL)("billing accounts (real PostgreSQL)", () => {
   it("browser roles can read as manager+ only and can never write or call the functions", async () => {
     expect(
       (await asUser(sql, manager, (tx) => tx`SELECT id FROM public.billing_accounts`)).length,
-    ).toBe(8);
+    ).toBe(9);
     expect(
       (await asUser(sql, budtender, (tx) => tx`SELECT id FROM public.billing_accounts`)).length,
     ).toBe(0);
@@ -328,7 +329,7 @@ describe.skipIf(!DB_URL)("billing accounts (real PostgreSQL)", () => {
       await tx`SELECT set_config('request.jwt.claim.sub', ${budtender}, true)`;
       return (await tx`SELECT id FROM public.billing_accounts`).length;
     });
-    expect(exposed).toBe(8);
+    expect(exposed).toBe(9);
     expect(
       (await asUser(sql, budtender, (tx) => tx`SELECT id FROM public.billing_accounts`)).length,
     ).toBe(0);

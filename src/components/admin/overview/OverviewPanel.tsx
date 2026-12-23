@@ -95,7 +95,7 @@ export function CartRecoveryCard({
         Last {data.days} days. "Ordered after a reminder" counts paid orders within 7 days of the
         first email.
       </p>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 @5xl:grid-cols-6">
         {items.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -131,7 +131,7 @@ export function OverviewPanel({
         <>
           <section
             aria-label="Revenue"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 @5xl:grid-cols-4"
           >
             <MoneyCard label="Today" m={stats.revenue.today} />
             <MoneyCard label="Last 7 days" m={stats.revenue.week} />
@@ -165,7 +165,7 @@ export function OverviewPanel({
           </div>
         ))}
       </section>
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-6 @4xl:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-5">
           <h2 className="mb-1 font-display text-sm font-bold uppercase">Best sellers</h2>
           <p className="mb-3 text-[0.68rem] text-muted-foreground">
@@ -186,7 +186,7 @@ export function OverviewPanel({
         </div>
       </section>
       <CartRecoveryCard data={dashboard.cartRecovery} canSeeMoney={canSeeMoney} />
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-6 @4xl:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold uppercase">Recent orders</h2>

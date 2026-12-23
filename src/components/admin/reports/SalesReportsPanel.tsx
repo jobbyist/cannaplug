@@ -314,7 +314,7 @@ export function SalesReportsPanel({
             {updatedAt &&
               ` · updated ${updatedAt.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })}`}
           </p>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 @5xl:grid-cols-5">
             <Stat label="Total sales" value={rand(n(r.total))} hint={`${r.transactions} sales`} />
             <Stat label="Till (net)" value={rand(n(r.pos.net))} hint={`${r.pos.count} sales`} />
             <Stat
@@ -363,7 +363,7 @@ export function SalesReportsPanel({
             )}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @4xl:grid-cols-2">
             {!singleDay && (
               <Card title="Sales by day" className="lg:col-span-2">
                 <div className="h-64">
@@ -536,7 +536,7 @@ function TillCashupSection({
     ["Float carried forward", n(t.float_carried), true],
   ];
   return (
-    <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+    <div className="grid gap-4 @6xl:grid-cols-[260px_minmax(0,1fr)]">
       <dl className="grid gap-1 text-xs" aria-label="Till cash-up totals">
         {lines.map(([label, v, strong]) => (
           <div
@@ -553,7 +553,7 @@ function TillCashupSection({
           Discounts are already off the sales. Expenses are recorded at the till as they happen.
         </p>
       </dl>
-      <div className="grid gap-4 overflow-x-auto">
+      <div className="grid min-w-0 gap-4 overflow-x-auto">
         {(r.till_sessions ?? []).length === 0 ? (
           <p className="text-xs text-muted-foreground">No tills were closed in this period.</p>
         ) : (

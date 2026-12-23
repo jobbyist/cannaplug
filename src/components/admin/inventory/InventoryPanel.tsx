@@ -249,7 +249,7 @@ export function InventoryPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 @5xl:grid-cols-6">
         <StatCard
           label="Products"
           value={summary.products}
@@ -302,7 +302,7 @@ export function InventoryPanel({
         )}
       </div>
 
-      <div className="grid gap-2 rounded-xl border border-border bg-card p-3 md:grid-cols-[1fr_auto_auto_auto_auto] md:items-end">
+      <div className="grid gap-2 rounded-xl border border-border bg-card p-3 @3xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] @3xl:items-end">
         <div className="relative">
           <Search
             size={15}
