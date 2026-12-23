@@ -169,7 +169,7 @@ export function LiveSales({ load }: { load?: ReportLoader }) {
         />
       </div>
       <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
+        <div className="rounded-xl border border-border bg-card p-5 @4xl:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-display text-sm font-bold uppercase">Last 7 days</h3>
             <span className="text-xs text-muted-foreground">{rand(weekTotal)}</span>

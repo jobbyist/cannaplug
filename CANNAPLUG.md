@@ -2374,3 +2374,8 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests:** billing component and database tests, rehearsal, `scripts/verify-release.sh`; every tab measured at 1366×633, 1093×506, 820×1180 and 390×844 in both views with no page overflow.
 - **Owner actions:** confirm the payment date for the two Shopify licences (2 × R2,400 a year); not recorded yet.
 - **Rollback:** redeploy the previous build; `supabase/rollbacks/20261223001000_billing_vercel_rollback.sql`.
+
+## 23 Dec 2026 — Reports and Overview cards on scaled laptops (fix/admin-report-spans)
+
+- **Purpose:** review of #141. Wide cards in Reports, Live sales and Overview still followed the window width, so at 125% display scaling some cards were squeezed side by side. They now follow the same space rule as their grid. A test stops the two being mixed again.
+- **Files:** `SalesReportsPanel.tsx`, `LiveSales.tsx`, `OverviewPanel.tsx`, `src/test/admin-container-spans.test.ts`. No migration. **Rollback:** redeploy the previous build.
