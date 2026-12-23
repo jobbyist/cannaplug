@@ -176,7 +176,7 @@ describe("Customers tab", () => {
     api.listCustomersFn.mockResolvedValue({ total: 1, rows: rows(1) });
     const onClear = vi.fn();
     render(wrap(<CustomersPanel focusLabel="Member 0" onClearFocus={onClear} />));
-    await screen.findByText("Member 0", { selector: "td" });
+    await screen.findByText("Member 0", { selector: "td span" });
     expect(api.listCustomersFn.mock.calls[0]![0].data.search).toBe("Member 0");
     await userEvent.click(screen.getByRole("button", { name: "Show all" }));
     expect(onClear).toHaveBeenCalled();
