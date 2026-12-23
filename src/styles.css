@@ -4,6 +4,8 @@
 @import "./journal.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Laptop screens such as 1366x768: about 630 px of height is left once Chrome's own bars are drawn. */
+@custom-variant short (@media (max-height: 820px));
 
 /*
  * Design system definition.
@@ -2445,6 +2447,28 @@ footer {
 /* New admin look (18 Dec 2026): softer corners for every panel inside the new shell; the classic look is untouched. */
 .admin-v2 {
   --radius: 0.75rem;
+}
+/* A wide child (a search box, a row of buttons) must never push an admin grid past the edge of the screen. */
+@layer base {
+  .admin-fit .grid > * {
+    min-width: 0;
+  }
+}
+/* The shell already shows the section's name: the panel's own heading would repeat it. Classic view keeps it. */
+.admin-v2 .admin-panel h1.font-display {
+  display: none;
+}
+/* The till's basket and an open order stay in view beside a long list, and scroll by themselves when taller than
+   the screen. The new look has a sticky top bar to clear. */
+@media (min-width: 1024px) {
+  .admin-v2 .admin-stick {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+    max-height: calc(100dvh - 5.75rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 /* The top bar is sticky on desktop: keep the Products bulk-action bar below it. */
 @media (min-width: 1024px) {

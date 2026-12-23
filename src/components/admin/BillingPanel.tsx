@@ -364,7 +364,7 @@ export function BillingPanel({ role }: { role: StaffRole | null }) {
         </p>
       )}
 
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid gap-4 @3xl:grid-cols-2">
         {q.data?.accounts.map((a) => {
           const paid = lastPaid(a.id);
           const next = nextDue(a);

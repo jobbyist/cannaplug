@@ -742,7 +742,7 @@ function AdminPage() {
           </Link>
         }
       />
-      <main className="flex-1 overflow-y-auto px-4 pb-24 pt-6 sm:px-8 sm:pt-8 md:pb-8">
+      <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-24 pt-6 sm:px-8 sm:pt-8 md:pb-8">
         <Breadcrumbs
           bare
           trail={[
@@ -775,13 +775,15 @@ function AdminPage() {
             </div>
           </div>
         </header>
-        {renderPanels(
-          <div className="flex flex-col gap-4">
-            <PushCard push={push} pwa={pwa} compact />
-            {overviewPanel}
-            {push.state === "on" && <PushCard push={push} pwa={pwa} />}
-          </div>,
-        )}
+        <div className="admin-fit @container min-w-0">
+          {renderPanels(
+            <div className="flex flex-col gap-4">
+              <PushCard push={push} pwa={pwa} compact />
+              {overviewPanel}
+              {push.state === "on" && <PushCard push={push} pwa={pwa} />}
+            </div>,
+          )}
+        </div>
       </main>
       <AdminInstallPrompt pwa={pwa} />
     </div>

@@ -298,7 +298,7 @@ export function ProductsPanel({
         </button>
       </div>
 
-      <div className="grid gap-2 rounded-xl border border-border bg-card p-3 md:grid-cols-[1fr_auto_auto_auto_auto] md:items-end">
+      <div className="grid gap-2 rounded-xl border border-border bg-card p-3 @3xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] @3xl:items-end">
         <div className="relative">
           <Search
             size={15}

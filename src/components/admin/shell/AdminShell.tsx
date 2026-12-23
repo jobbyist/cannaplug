@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
@@ -65,20 +65,34 @@ function GroupedNav({
   const activeGroup = groupOf(active);
   const [open, setOpen] = useState<NavGroupId | null>(activeGroup);
   useEffect(() => setOpen(activeGroup), [activeGroup]);
+  // On a short laptop screen the open section can be below the fold of the menu: bring it into view.
+  const list = useRef<HTMLUListElement>(null);
+  const tabCount = groups.reduce((n, g) => n + g.tabs.length, 0);
+  useEffect(() => {
+    const show = () =>
+      list.current
+        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.closest("li")
+        ?.scrollIntoView?.({ block: "nearest" });
+    show();
+    // Again once the rest of the sidebar has settled (the install button and store switcher load after it).
+    const later = setTimeout(show, 400);
+    return () => clearTimeout(later);
+  }, [active, open, tabCount]);
   const go = (e: React.MouseEvent, tab: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab / window keeps working
     e.preventDefault();
     onSelect(tab);
   };
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul ref={list} className="flex flex-col gap-0.5">
       {groups.map((g) => {
         const Icon = ICONS[g.id];
         const single = g.tabs.length === 1;
         const isOpen = open === g.id;
         const isActive = activeGroup === g.id;
         const head = cn(
-          "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[0.9rem] transition",
+          "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[0.9rem] transition lg:short:min-h-9",
           isActive ? "bg-primary/10 font-semibold text-primary" : "text-foreground hover:bg-muted",
         );
         return (
@@ -123,7 +137,7 @@ function GroupedNav({
                       onClick={(e) => go(e, t.id)}
                       aria-current={active === t.id ? "page" : undefined}
                       className={cn(
-                        "flex min-h-10 items-center rounded-xl py-2 pl-11 pr-3 text-sm transition",
+                        "flex min-h-10 items-center rounded-xl py-2 pl-11 pr-3 text-sm transition lg:short:min-h-8 lg:short:py-1",
                         active === t.id
                           ? "bg-muted font-semibold text-primary"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -192,12 +206,12 @@ export function AdminShell(p: AdminShellProps) {
   const title = NEW_LABELS[p.active] ?? "";
 
   const footer = (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 lg:short:gap-1">
       {p.install}
       <button
         type="button"
         onClick={p.onClassic}
-        className="flex min-h-11 items-center gap-2.5 rounded-xl border border-dashed border-border px-3 text-sm font-semibold text-primary hover:bg-muted"
+        className="flex min-h-11 items-center gap-2.5 rounded-xl border border-dashed border-border px-3 text-left text-sm font-semibold text-primary hover:bg-muted lg:short:min-h-9 lg:max-xl:gap-2 lg:max-xl:text-[0.8rem]"
       >
         <ArrowLeftRight size={16} aria-hidden /> Switch to classic view
       </button>
@@ -248,8 +262,8 @@ export function AdminShell(p: AdminShellProps) {
   return (
     <div className="admin-v2 flex min-h-dvh bg-[#F4F6F4] text-foreground">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
-        <div className="flex items-center gap-2 px-5 pb-3 pt-5">
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-card lg:flex xl:w-60 2xl:w-64">
+        <div className="flex items-center gap-2 px-5 pb-3 pt-5 short:pb-2 short:pt-3">
           <Link to="/" aria-label="CannaPlug home">
             <img src={p.logo} alt="CannaPlug" className="h-6 w-auto" />
           </Link>
@@ -258,15 +272,15 @@ export function AdminShell(p: AdminShellProps) {
           </span>
         </div>
         <div className="px-3 pb-2">{p.storeSwitcher}</div>
-        <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-2">
+        <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto px-3 py-2 short:py-1">
           <GroupedNav groups={p.groups} active={p.active} onSelect={choose} hrefFor={p.hrefFor} />
         </nav>
-        <div className="border-t border-border p-3">{footer}</div>
+        <div className="border-t border-border p-3 short:px-3 short:py-2">{footer}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="z-30 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:sticky lg:top-0 sm:gap-3 sm:px-6 lg:px-8">
+        <header className="z-30 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:sticky lg:top-0 sm:gap-3 sm:px-6 lg:short:py-2 xl:px-8">
           <Link to="/" aria-label="CannaPlug home" className="lg:hidden">
             <img src={p.logo} alt="CannaPlug" className="h-5 w-auto" />
           </Link>
@@ -292,7 +306,7 @@ export function AdminShell(p: AdminShellProps) {
         </header>
 
         {!bannerHidden && (
-          <div className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary sm:mx-6 lg:mx-8">
+          <div className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary sm:mx-6 xl:mx-8">
             <span className="min-w-[14rem] flex-1">
               You&apos;re using the new admin. Everything works the same; only the layout has
               changed.
@@ -315,11 +329,15 @@ export function AdminShell(p: AdminShellProps) {
           </div>
         )}
 
-        <main className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 lg:px-8 lg:pb-10">
+        <main className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 lg:pb-10 lg:short:pt-4 xl:px-8">
           {p.active !== "overview" && title && (
-            <h1 className="mb-5 font-display text-2xl font-bold text-primary">{title}</h1>
+            <h1 className="mb-5 font-display text-2xl font-bold text-primary lg:short:mb-3">
+              {title}
+            </h1>
           )}
-          {p.children}
+          <div className={cn("admin-fit @container", p.active !== "overview" && title && "admin-panel")}>
+            {p.children}
+          </div>
         </main>
       </div>
 

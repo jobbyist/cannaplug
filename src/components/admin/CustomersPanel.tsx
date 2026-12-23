@@ -104,26 +104,33 @@ export function CustomersPanel({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Username</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Phone</TableHead>
+            <TableHead>Member</TableHead>
+            <TableHead>Contact</TableHead>
             {showStore && <TableHead>Signed up at</TableHead>}
             <TableHead>Status</TableHead>
             <TableHead>Member since</TableHead>
             <TableHead>Orders</TableHead>
             <TableHead>Spend</TableHead>
-            {canEditUsername && <TableHead className="text-right">Username</TableHead>}
-            {canDelete && <TableHead className="text-right">Account</TableHead>}
+            {(canEditUsername || canDelete) && (
+              <TableHead className="text-right">Actions</TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {(q.data?.rows ?? []).map((c) => (
             <TableRow key={c.id}>
-              <TableCell>{c.full_name ?? "Unnamed"}</TableCell>
-              <TableCell>{c.username ?? "—"}</TableCell>
-              <TableCell>{c.email ?? "—"}</TableCell>
-              <TableCell>{c.phone ?? "—"}</TableCell>
+              <TableCell>
+                <span className="block font-semibold">{c.full_name ?? "Unnamed"}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {c.username ?? "No username"}
+                </span>
+              </TableCell>
+              <TableCell>
+                <span className="block [overflow-wrap:anywhere]">{c.email ?? "—"}</span>
+                <span className="block whitespace-nowrap text-xs text-muted-foreground">
+                  {c.phone ?? "—"}
+                </span>
+              </TableCell>
               {showStore && <TableCell>{c.store_name ?? "—"}</TableCell>}
               <TableCell>
                 <span
@@ -145,36 +152,42 @@ export function CustomersPanel({
               </TableCell>
               <TableCell>{c.order_count}</TableCell>
               <TableCell>{rand(c.spend_rand)}</TableCell>
-              {canEditUsername && (
-                <TableCell className="text-right">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label={`Change username for ${c.full_name ?? "this member"}`}
-                    onClick={() =>
-                      setEditing({ id: c.id, name: c.full_name ?? "Unnamed", username: c.username })
-                    }
-                  >
-                    Change
-                  </Button>
-                </TableCell>
-              )}
-              {canDelete && (
-                <TableCell className="text-right">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label={`Delete account for ${c.full_name ?? "this member"}`}
-                    onClick={() =>
-                      setDeleting({
-                        id: c.id,
-                        name: c.full_name ?? "this member",
-                        requested: c.account_status === "deletion_requested",
-                      })
-                    }
-                  >
-                    Delete
-                  </Button>
+              {(canEditUsername || canDelete) && (
+                <TableCell>
+                  <div className="flex flex-wrap justify-end gap-1.5 @4xl:flex-nowrap">
+                    {canEditUsername && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Change username for ${c.full_name ?? "this member"}`}
+                        onClick={() =>
+                          setEditing({
+                            id: c.id,
+                            name: c.full_name ?? "Unnamed",
+                            username: c.username,
+                          })
+                        }
+                      >
+                        Username
+                      </Button>
+                    )}
+                    {canDelete && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Delete account for ${c.full_name ?? "this member"}`}
+                        onClick={() =>
+                          setDeleting({
+                            id: c.id,
+                            name: c.full_name ?? "this member",
+                            requested: c.account_status === "deletion_requested",
+                          })
+                        }
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               )}
             </TableRow>
@@ -182,7 +195,7 @@ export function CustomersPanel({
           {q.data && q.data.rows.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={7 + 1 + (canEditUsername ? 1 : 0) + (canDelete ? 1 : 0)}
+                colSpan={6 + (showStore ? 1 : 0) + (canEditUsername || canDelete ? 1 : 0)}
                 className="text-center text-xs text-muted-foreground"
               >
                 {search ? "No customers match that search." : "No customers yet."}

@@ -127,7 +127,7 @@ export function LiveSales({ load }: { load?: ReportLoader }) {
           {live.error}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-5">
         <Kpi
           icon={TrendingUp}
           label="Total today"
@@ -168,7 +168,7 @@ export function LiveSales({ load }: { load?: ReportLoader }) {
           hint="Till, by method"
         />
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-display text-sm font-bold uppercase">Last 7 days</h3>
