@@ -335,7 +335,12 @@ export function AdminShell(p: AdminShellProps) {
               {title}
             </h1>
           )}
-          <div className={cn("admin-fit @container", p.active !== "overview" && title && "admin-panel")}>
+          <div
+            className={cn(
+              "admin-fit @container",
+              p.active !== "overview" && title && "admin-panel",
+            )}
+          >
             {p.children}
           </div>
         </main>

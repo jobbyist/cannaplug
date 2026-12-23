@@ -57,6 +57,7 @@ describe.skipIf(!DB_URL)("billing accounts (real PostgreSQL)", () => {
       "payfast-gateway",
       "verifynow-id",
       "godaddy-domain",
+      "vercel-hosting",
     ]);
     const by = (s: string) => rows.find((r) => r["slug"] === s)!;
     expect(by("payfast-gateway")).toMatchObject({

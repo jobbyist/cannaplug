@@ -180,22 +180,58 @@ describe("BillingPanel", () => {
     expect(pay.getAttribute("rel")).toContain("noopener");
   });
 
-  it("the ID Verification button is the supplied Payfast form, with the three VerifyNow URLs", async () => {
+  it("VerifyNow has no pay button: Contact webmaster opens the payment instructions", async () => {
+    const user = userEvent.setup();
+    renderPanel("admin");
+    const c = await card("verifynow-id");
+    expect(within(c).queryByRole("form")).toBeNull();
+    expect(c.querySelector('input[type="image"]')).toBeNull();
+    expect(within(c).queryByText(/pay now/i)).toBeNull();
+    await user.click(within(c).getByRole("button", { name: "Contact webmaster" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        "Payments to this provider are made through your developer. Contact them for payment instructions.",
+      ),
+    ).toBeTruthy();
+    await user.click(within(dialog).getAllByRole("button", { name: "Close" })[0]!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("Vercel shows its logo, the yearly price, the payment and the next bill a year later", async () => {
+    h.listBillingFn.mockResolvedValue({
+      accounts: [
+        acc({
+          id: "v",
+          slug: "vercel-hosting",
+          name: "Website infrastructure hosting provider",
+          provider: "Vercel",
+          beneficiary: "Vercel",
+          amount_text: "$176.00 per year",
+          recur_kind: "yearly",
+          anchor_date: "2027-12-18",
+        }),
+      ],
+      payments: [
+        {
+          id: "vp",
+          account_id: "v",
+          provider: "manual",
+          currency: "USD",
+          status: "COMPLETE",
+          amount_cents: 17600,
+          created_at: "2026-12-18T10:00:00Z",
+        },
+      ],
+    });
     renderPanel();
-    const form = within(await card("verifynow-id")).getByRole("form", {
-      name: /verifynow/i,
-    }) as HTMLFormElement;
-    expect(form.getAttribute("action")).toBe("https://payment.payfast.io/eng/process");
-    expect(form.method).toBe("post");
-    const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value;
-    expect(val("cmd")).toBe("_paynow");
-    expect(val("receiver")).toBe("25538645");
-    expect(val("return_url")).toBe("https://cannaplug012.co.za/billing/verifynow/return");
-    expect(val("cancel_url")).toBe("https://cannaplug012.co.za/billing/verifynow/cancel");
-    expect(val("notify_url")).toBe("https://cannaplug012.co.za/billing/verifynow/notify");
-    expect(val("item_name")).toBe("Real-Time ID Verification API Credits");
-    expect(val("amount")).toBe("100");
-    expect((form.elements.namedItem("amount") as HTMLInputElement).min).toBe("5.00");
+    const c = within(await card("vercel-hosting"));
+    expect(c.getByAltText("Vercel").getAttribute("src")).toBe("/billing/vercel.svg");
+    expect(c.getByText("Website infrastructure hosting provider")).toBeTruthy();
+    expect(c.getByText("$176.00 per year")).toBeTruthy();
+    expect(c.getByText(/\$176\.00 on .*18 Dec.* 2026/)).toBeTruthy();
+    expect(c.getByTestId("next-vercel-hosting").textContent).toMatch(/18 Dec\w* 2027/);
+    expect(c.getByText("Paid. Nothing due now.")).toBeTruthy();
   });
 
   it("pausing asks for confirmation first, shows the warning, and only acts after the box is ticked", async () => {

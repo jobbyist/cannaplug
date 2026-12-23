@@ -46,6 +46,25 @@ describe.skipIf(!DB_URL)("billing dates, alerts and PayPal history (real Postgre
     await sql.end();
   });
 
+  it("Vercel is paid for 18 Dec 2026 and next due a year later", async () => {
+    const [row] = await sql`
+      SELECT a.name, a.amount_text, a.status, p.status AS paid, p.amount_cents, p.currency,
+             (p.created_at AT TIME ZONE 'Africa/Johannesburg')::date::text AS paid_on,
+             public.billing_next_due(a.recur_kind, a.recur_n, a.anchor_date, DATE '2026-12-23')::text AS next
+        FROM public.billing_accounts a JOIN public.billing_payments p ON p.account_id = a.id
+       WHERE a.slug = 'vercel-hosting'`;
+    expect(row).toMatchObject({
+      name: "Website infrastructure hosting provider",
+      amount_text: "$176.00 per year",
+      status: "active",
+      paid: "COMPLETE",
+      amount_cents: 17600,
+      currency: "USD",
+      paid_on: "2026-12-18",
+      next: "2027-12-18",
+    });
+  });
+
   it("seeds Supabase and GoDaddy, with the recurrence rules from the billing schedule", async () => {
     const rows =
       await sql`SELECT slug, position, status, payment_kind, recur_kind, recur_n, anchor_date::text AS anchor FROM public.billing_accounts ORDER BY position`;
@@ -58,6 +77,7 @@ describe.skipIf(!DB_URL)("billing dates, alerts and PayPal history (real Postgre
       "payfast-gateway",
       "verifynow-id",
       "godaddy-domain",
+      "vercel-hosting",
     ]);
     const by = (s: string) => rows.find((r) => r["slug"] === s)!;
     const shopifyAmount = (
