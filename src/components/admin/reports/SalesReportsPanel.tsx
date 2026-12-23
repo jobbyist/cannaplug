@@ -365,7 +365,7 @@ export function SalesReportsPanel({
 
           <div className="grid gap-4 @4xl:grid-cols-2">
             {!singleDay && (
-              <Card title="Sales by day" className="lg:col-span-2">
+              <Card title="Sales by day" className="@4xl:col-span-2">
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={daily}>
@@ -416,7 +416,7 @@ export function SalesReportsPanel({
                 rows={Object.entries(r.online_methods).map(([k, v]) => [methodLabel(k), n(v)])}
               />
             </Card>
-            <Card title="Top products" className="lg:col-span-2">
+            <Card title="Top products" className="@4xl:col-span-2">
               {r.products.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No products sold in this period.</p>
               ) : (
@@ -503,11 +503,11 @@ export function SalesReportsPanel({
               </Card>
             )}
             {r.till && (
-              <Card title="Till cash-up" className="lg:col-span-2">
+              <Card title="Till cash-up" className="@4xl:col-span-2">
                 <TillCashupSection report={r} />
               </Card>
             )}
-            <Card title="Latest transactions" className="lg:col-span-2">
+            <Card title="Latest transactions" className="@4xl:col-span-2">
               <SalesFeed report={r} />
             </Card>
           </div>
