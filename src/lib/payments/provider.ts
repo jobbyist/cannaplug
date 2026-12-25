@@ -63,7 +63,7 @@ export interface CheckoutRequest {
 }
 
 export interface WebhookContext {
-  /** Client IP as seen by our edge (Vercel sets x-forwarded-for); PayFast checks it came from PayFast. */
+  /** Client IP as seen by our edge (see client-ip.ts); PayFast checks it came from PayFast. */
   sourceIp: string | null;
 }
 

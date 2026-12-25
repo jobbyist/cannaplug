@@ -2379,3 +2379,11 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 
 - **Purpose:** review of #141. Wide cards in Reports, Live sales and Overview still followed the window width, so at 125% display scaling some cards were squeezed side by side. They now follow the same space rule as their grid. A test stops the two being mixed again.
 - **Files:** `SalesReportsPanel.tsx`, `LiveSales.tsx`, `OverviewPanel.tsx`, `src/test/admin-container-spans.test.ts`. No migration. **Rollback:** redeploy the previous build.
+
+## 25 Dec 2026 — Ready to run on Cloudflare as well as Vercel (feat/cloudflare-ready)
+
+- **Purpose:** the owner wants to move hosting to Cloudflare. This makes the same code run on both; the live site stays on Vercel until the switch.
+- **Visitor address:** one helper, `src/lib/client-ip.ts`, now reads it for PayFast and PayPal notifications, rate limits and the clinical audit trail. On Cloudflare only `cf-connecting-ip` counts. On Vercel that header is now ignored (the audit trail used to accept it from anyone).
+- **Settings:** `cloudflare/wrangler.jsonc`, scripts `build:cloudflare` and `deploy:cloudflare`, steps and checks in `docs/release/cloudflare.md`. New optional build variable `VITE_RELEASE_SHA`.
+- **Files:** `client-ip.ts`, the four payment notification routes, `plug-identity.server.ts`, `forms.functions.ts`, `clinical/context.server.ts`, `monitoring.ts`, `scripts/env-registry.ts`, docs, `src/test/client-ip.test.ts`. No migration.
+- **Tests:** see the pull request. **Owner actions:** none until the move. **Rollback:** redeploy the previous build.

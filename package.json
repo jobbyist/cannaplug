@@ -7,6 +7,8 @@
     "dev": "vite dev",
     "build": "tsc --noEmit && eslint . --quiet && vite build",
     "build:dev": "vite build --mode development",
+    "build:cloudflare": "NITRO_PRESET=cloudflare_module VITE_RELEASE_SHA=${WORKERS_CI_COMMIT_SHA:-} bun run build && cp cloudflare/worker.mjs cloudflare/parts.mjs .output/server/",
+    "deploy:cloudflare": "bunx wrangler@4 deploy --config cloudflare/wrangler.jsonc",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

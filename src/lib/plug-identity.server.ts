@@ -5,13 +5,14 @@
  */
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
+import { clientIp } from "@/lib/client-ip";
 import { hashIp } from "@/lib/payments/service.server";
 
 export type PlugCaller = { userId: string | null; ipHash: string | null };
 
 export async function plugCaller(): Promise<PlugCaller> {
   const request = getRequest();
-  const ipHash = hashIp(request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+  const ipHash = hashIp(request ? clientIp(request.headers) : null);
   const header = request?.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   const url = process.env["SUPABASE_URL"];

@@ -83,7 +83,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: h.supab
 vi.mock("@/lib/clinical/request.server", () => ({
   getRequest: () =>
     new Request("https://cannaplug.example/x", {
-      headers: { "cf-connecting-ip": "203.0.113.7", "user-agent": "TestAgent/1.0" },
+      headers: { "x-forwarded-for": "203.0.113.7", "user-agent": "TestAgent/1.0" },
     }),
 }));
 

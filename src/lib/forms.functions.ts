@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { clientIp } from "@/lib/client-ip";
 
 /**
  * Public website forms. No account is needed, so every submission is validated, honeypot-checked and
@@ -25,8 +26,7 @@ async function clientIpHash(): Promise<string | null> {
     import("@tanstack/react-start/server"),
     import("@/lib/payments/service.server"),
   ]);
-  const ip = getRequest().headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-  return hashIp(ip);
+  return hashIp(clientIp(getRequest().headers));
 }
 
 const FRIENDLY: Record<string, string> = {

@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { getRequest } from "@/lib/clinical/request.server";
 
 /** Where verification links point. Set PUBLIC_APP_URL in production; the request origin is a fallback. */
@@ -16,10 +17,7 @@ export type RequestContext = { ip: string | null; userAgent: string | null };
 export function requestContext(): RequestContext {
   const req = getRequest();
   if (!req) return { ip: null, userAgent: null };
-  const ip =
-    req.headers.get("cf-connecting-ip") ??
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    null;
+  const ip = clientIp(req.headers);
   return {
     ip: ip ? ip.slice(0, 64) : null,
     userAgent: req.headers.get("user-agent")?.slice(0, 256) ?? null,

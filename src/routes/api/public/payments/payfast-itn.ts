@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { clientIp } from "@/lib/client-ip";
 
 /**
  * PayFast ITN (Instant Transaction Notification). The raw form body is read once and put through PayFast's
@@ -15,10 +16,7 @@ export const Route = createFileRoute("/api/public/payments/payfast-itn")({
           import("@/lib/payments/service.server"),
         ]);
         const raw = await request.text();
-        const ip =
-          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-          request.headers.get("x-real-ip")?.trim() ??
-          null;
+        const ip = clientIp(request.headers);
         try {
           const r = await handleWebhook(
             paymentsDeps(new URL(request.url).origin),

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { clientIp } from "@/lib/client-ip";
 
 /**
  * paypal payment notifications. The raw body is read once, verified against the provider's current signature
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/api/public/payments/paypal-webhook")({
           import("@/lib/payments/service.server"),
         ]);
         const raw = await request.text();
-        const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+        const ip = clientIp(request.headers);
         try {
           // The Shopify subscription (Billing tab) sends sale and subscription events to this same URL.
           const { processPayPalSubscriptionEvent } =
