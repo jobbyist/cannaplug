@@ -302,4 +302,10 @@ export const ENV_VARS: EnvVar[] = [
     status: "optional",
     note: "Set by Vercel; release tag on monitoring events",
   },
+  {
+    name: "VITE_RELEASE_SHA",
+    group: "Site",
+    status: "optional",
+    note: "Set by the Cloudflare build (build:cloudflare); release tag on monitoring events",
+  },
 ];

@@ -53,7 +53,8 @@ export async function captureServerError(err: unknown, where: string): Promise<v
   const dsn = parseDsn(process.env["SENTRY_DSN"]);
   if (!dsn) return;
   try {
-    const event = sentryEvent(err, where, process.env["VERCEL_GIT_COMMIT_SHA"]);
+    const release = process.env["VERCEL_GIT_COMMIT_SHA"] || import.meta.env.VITE_RELEASE_SHA;
+    const event = sentryEvent(err, where, release || undefined);
     const body = `${JSON.stringify({ event_id: event.event_id, sent_at: event.timestamp })}\n${JSON.stringify({ type: "event" })}\n${JSON.stringify(event)}\n`;
     await fetch(`${dsn.protocol}//${dsn.host}/api/${dsn.projectId}/envelope/`, {
       method: "POST",

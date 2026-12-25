@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BillingLanding } from "@/components/billing/BillingLanding";
+import { clientIp } from "@/lib/client-ip";
 
 /**
  * Payfast notify URL for Payfast payments. GET shows a landing page; POST is Payfast's notification, which is
@@ -15,10 +16,7 @@ export const Route = createFileRoute("/billing/payfast/notify")({
       POST: async ({ request }) => {
         const { processBillingNotify } = await import("@/lib/billing/payfast-notify.server");
         const raw = await request.text();
-        const ip =
-          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-          request.headers.get("x-real-ip")?.trim() ??
-          null;
+        const ip = clientIp(request.headers);
         try {
           const r = await processBillingNotify("payfast", raw, request.headers, ip);
           return new Response(r.body, { status: r.status });
