@@ -4,17 +4,22 @@
   // which would change Lovable's own builds too. Steps and checks: docs/release/cloudflare.md.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "cannaplug",
-  "main": "../.output/server/index.mjs",
+  "main": "../.output/server/worker.mjs",
   "compatibility_date": "2026-07-01",
   // global_fetch_strictly_public: a request from the site to its own address goes through the front door, as on Vercel.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "no_bundle": true,
   "rules": [{ "type": "ESModule", "globs": ["**/*.mjs", "**/*.js"] }],
-  "assets": { "binding": "ASSETS", "directory": "../.output/public" },
+  // Video goes through the Worker, which can send it in parts (parts.mjs).
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "../.output/public",
+    "run_worker_first": ["/*.mp4", "/*.webm"],
+  },
   // Run next to the database (Supabase, Ireland). Pages and files are still served from the nearest city.
   "placement": { "region": "aws:eu-west-1" },
   // Settings entered in the dashboard survive a deploy.
   "keep_vars": true,
   "workers_dev": true,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 }

@@ -5,14 +5,15 @@ site: Vercel ignores `cloudflare/` and the two `:cloudflare` scripts.
 
 ## What is different on Cloudflare
 
-| Part                    | Vercel                                             | Cloudflare                                                                |
-| ----------------------- | -------------------------------------------------- | ------------------------------------------------------------------------- |
-| Build                   | `bun run build` (preset picked automatically)      | `bun run build:cloudflare`                                                |
-| Deploy                  | on every push                                      | `bun run deploy:cloudflare`, or Workers Builds with the same two commands |
-| Settings                | `vercel` project settings                          | Worker settings, Variables and secrets (runtime) and Build variables      |
-| Visitor address         | `x-forwarded-for`                                  | `cf-connecting-ip` (`src/lib/client-ip.ts` picks the right one)           |
-| Runs in                 | US East                                            | next to the database in Ireland (`placement`)                             |
-| Scheduled jobs          | none on the host: Supabase pg_cron calls the site  | the same                                                                  |
+| Part                     | Vercel                                            | Cloudflare                                                                |
+| ------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| Build                    | `bun run build` (preset picked automatically)     | `bun run build:cloudflare`                                                |
+| Deploy                   | on every push                                     | `bun run deploy:cloudflare`, or Workers Builds with the same two commands |
+| Settings                 | `vercel` project settings                         | Worker settings, Variables and secrets (runtime) and Build variables      |
+| Visitor address          | `x-forwarded-for`                                 | `cf-connecting-ip` (`src/lib/client-ip.ts` picks the right one)           |
+| Runs in                  | US East                                           | next to the database in Ireland (`placement`)                             |
+| Scheduled jobs           | none on the host: Supabase pg_cron calls the site | the same                                                                  |
+| Video in parts (iPhones) | built in                                          | `cloudflare/parts.mjs`                                                    |
 | Release tag (monitoring) | `VERCEL_GIT_COMMIT_SHA`                           | `VITE_RELEASE_SHA`, set by the build script                               |
 
 - The names of all settings are in `env-matrix.md`. The ones that start with `VITE_` are needed **when building**, the
@@ -28,6 +29,7 @@ site: Vercel ignores `cloudflare/` and the two `:cloudflare` scripts.
 - [ ] Pay with PayPal sandbox and see the webhook verified.
 - [ ] Open an account document as PDF, print a till receipt, send a push message.
 - [ ] Ask The Plug a question as a visitor and as a member; the visitor limit must count per visitor.
+- [ ] Play the store video on an iPhone.
 - [ ] `GET /api/public/health` answers 200.
 
 ## The switch
