@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertRole } from "@/lib/admin-data.server";
 import { sendWithResend, senderFromEnv } from "@/lib/email/sender";
 import {
+  atStore,
   buildReceiptModel,
   formatRand,
   receiptText,
@@ -74,13 +75,13 @@ async function buildModel(saleId: string): Promise<ReceiptModel> {
   const { data: sale, error } = await supabaseAdmin
     .from("pos_sales")
     .select(
-      "id,receipt_number,created_at,status,subtotal,discount_rand,total,cashier_id,customer_id,staff_purchase",
+      "id,receipt_number,created_at,status,subtotal,discount_rand,total,cashier_id,customer_id,staff_purchase,store_id",
     )
     .eq("id", saleId)
     .maybeSingle();
   if (error) throw error;
   if (!sale) throw new Error("Sale not found.");
-  const [items, tenders, meta, settings, people] = await Promise.all([
+  const [items, tenders, meta, settings, people, store] = await Promise.all([
     supabaseAdmin
       .from("pos_sale_items")
       .select(
@@ -98,9 +99,15 @@ async function buildModel(saleId: string): Promise<ReceiptModel> {
       .from("profiles")
       .select("id,full_name")
       .in("id", [sale.cashier_id, sale.customer_id].filter(Boolean) as string[]),
+    supabaseAdmin
+      .from("stores")
+      .select("name,address,phone,is_default")
+      .eq("id", sale.store_id)
+      .maybeSingle(),
   ]);
   if (items.error) throw items.error;
   if (tenders.error) throw tenders.error;
+  if (store.error) throw store.error;
   const productIds = (items.data ?? []).map((i) => i.product_id);
   const units = productIds.length
     ? ((await supabaseAdmin.from("products").select("id,unit,sold_by_weight").in("id", productIds))
@@ -132,7 +139,7 @@ async function buildModel(saleId: string): Promise<ReceiptModel> {
       amount: Number(t.amount),
       reference: t.reference,
     })),
-    settings,
+    settings: atStore(settings, store.data),
     cashierName: nameOf.get(sale.cashier_id) ?? null,
     customerName: sale.customer_id ? (nameOf.get(sale.customer_id) ?? null) : null,
     cashReceived: meta.data?.cash_received != null ? Number(meta.data.cash_received) : null,

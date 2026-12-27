@@ -2400,3 +2400,10 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Files:** `styles.css`, `AdminShell`, `AdminHome`, `ThemeToggle`, `hooks/useStaffLink.ts`, `CannaPlugHome`, `routes/account.tsx`, small colour fixes in Inventory, POS, Billing, ID credits, Reports. **Migrations:** none.
 - **Tests:** `admin-theme-and-link.test.tsx`; text contrast measured on all 23 tabs in both modes.
 - **Rollback:** redeploy the previous build.
+
+## 27 Dec 2026 — Mamelodi: first till and receipts (fix/mamelodi-till-and-receipts)
+
+- **Purpose:** Mamelodi is about to start using the till. (1) "Add a drawer" did not say which store the till is for, so the server refused it for anyone who works at both stores; it now goes to the store chosen at the top of the page, with a clear message if none is chosen. (2) Receipts printed Pretoria Central's address for every sale; a sale at another store now prints that store's address and phone (Admin > Stores).
+- **Files:** `pos/PosPanel.tsx`, `lib/pos-data.server.ts`, `lib/receipts/*`, tests. **Migrations:** none.
+- **Owner actions:** add Mamelodi's phone number on the Stores tab; until then its receipts show the shop's main number.
+- **Rollback:** redeploy the previous build.

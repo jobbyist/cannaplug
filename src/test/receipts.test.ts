@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  atStore,
   buildReceiptModel,
   firstName,
   maskReference,
@@ -52,6 +53,23 @@ const input = {
   cashReceived: 200,
   loyaltyPoints: 29,
 };
+
+describe("receipt address follows the store of the sale", () => {
+  const mamelodi = { address: "51 Tsweu Street, Mamelodi West", phone: null, is_default: false };
+  it("another store prints its own address, and the shop's phone until it has one", () => {
+    const at = atStore(settings, mamelodi);
+    expect(at.address).toBe("51 Tsweu Street, Mamelodi West");
+    expect(at.phone).toBe(settings.phone);
+    expect(atStore(settings, { ...mamelodi, phone: "012 000 0000" }).phone).toBe("012 000 0000");
+    expect(at.legal_name).toBe(settings.legal_name);
+    expect(receiptText(buildReceiptModel({ ...input, settings: at }))).toContain("Mamelodi West");
+  });
+  it("the main store, or a store with no address, prints the receipt settings", () => {
+    expect(atStore(settings, { ...mamelodi, is_default: true })).toEqual(settings);
+    expect(atStore(settings, { ...mamelodi, address: "  " }).address).toBe(settings.address);
+    expect(atStore(settings, null)).toEqual(settings);
+  });
+});
 
 describe("receipt model", () => {
   it("shows first names only, masks card references and works out change on the cash part", () => {
