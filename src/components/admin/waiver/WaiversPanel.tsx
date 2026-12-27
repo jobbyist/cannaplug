@@ -1,3 +1,4 @@
+import { PanelHead, useNewLook } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ const when = (iso: string) =>
 
 /** Managers and admins: signed dab waivers, newest first. Opening one is logged. Kept for 3 years, then deleted. */
 export function WaiversPanel() {
+  const isNew = useNewLook();
   const [rows, setRows] = useState<Rows | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,8 @@ export function WaiversPanel() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <PanelHead line="One waiver covers one sale on the day it was signed. Deleted after 3 years; opening one is logged." />
+      <div className={isNew ? "hidden" : ""}>
         <h2 className="text-lg font-semibold">Dab waivers</h2>
         <p className="text-xs text-muted-foreground">
           Times in South African time (SAST). Each waiver is valid for one sale on the day it was

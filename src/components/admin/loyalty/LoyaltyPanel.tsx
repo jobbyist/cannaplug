@@ -1,3 +1,4 @@
+import { PanelHead, useNewLook } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Gift, Recycle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,12 +71,14 @@ export function LoyaltyPanel({ canAddPoints = false }: { canAddPoints?: boolean 
     }
   }
 
+  const isNew = useNewLook();
   const till = desk?.till ?? null;
   const pb = desk?.plugBack ?? null;
 
   return (
     <div className="grid gap-4" data-testid="loyalty-panel">
-      <div>
+      <PanelHead line="Rewards are rung up as a R0 sale on your open till" />
+      <div className={isNew ? "hidden" : ""}>
         <h2 className="font-display text-xl font-bold text-forest">Loyalty</h2>
         <p className="text-sm text-muted-foreground">
           Give a member their free products: points rewards and Plug Back (10 returned pre-roll
@@ -121,7 +124,7 @@ export function LoyaltyPanel({ canAddPoints = false }: { canAddPoints?: boolean 
                 <Gift size={16} aria-hidden /> Points rewards
               </h3>
               <span
-                className="rounded-full bg-forest px-3 py-1 text-xs font-semibold text-cream"
+                className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
                 data-testid="points-balance"
               >
                 {desk.points} point{desk.points === 1 ? "" : "s"}
@@ -198,7 +201,7 @@ export function LoyaltyPanel({ canAddPoints = false }: { canAddPoints?: boolean 
                   <Recycle size={16} aria-hidden /> Plug Back
                 </h3>
                 <span
-                  className="rounded-full bg-leaf px-3 py-1 text-xs font-semibold text-white"
+                  className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
                   data-testid="tube-balance"
                 >
                   {pb.tubes} tube{pb.tubes === 1 ? "" : "s"}
@@ -211,12 +214,21 @@ export function LoyaltyPanel({ canAddPoints = false }: { canAddPoints?: boolean 
                   aria-valuemax={100}
                   aria-valuenow={tubeProgress(pb.tubes, pb.tubes_per_reward)}
                   aria-label="Progress to the next free pre-roll"
-                  className="h-2 overflow-hidden rounded-full bg-muted"
+                  className={isNew ? "flex gap-1" : "h-2 overflow-hidden rounded-full bg-muted"}
                 >
-                  <div
-                    className="h-full bg-leaf"
-                    style={{ width: `${tubeProgress(pb.tubes, pb.tubes_per_reward)}%` }}
-                  />
+                  {isNew ? (
+                    Array.from({ length: pb.tubes_per_reward }, (_, i) => (
+                      <span
+                        key={i}
+                        className={`h-5 flex-1 rounded-md ${i < Math.min(pb.tubes, pb.tubes_per_reward) ? "bg-[#16A34A]" : "bg-muted"}`}
+                      />
+                    ))
+                  ) : (
+                    <div
+                      className="h-full bg-leaf"
+                      style={{ width: `${tubeProgress(pb.tubes, pb.tubes_per_reward)}%` }}
+                    />
+                  )}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {tubesLine(pb.tubes, pb.tubes_per_reward)}

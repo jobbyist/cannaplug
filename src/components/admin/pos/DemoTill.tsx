@@ -1,3 +1,4 @@
+import { PanelHead, Pill, useNewLook } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlaskConical, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,7 @@ const DRAWER_ID = "demo-drawer";
  * record or audit entry reaches the database.
  */
 export function DemoTill() {
+  const isNew = useNewLook();
   const [stock, setStock] = useState<CatalogItem[] | null>(null);
   const [fresh, setFresh] = useState<CatalogItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,25 +129,46 @@ export function DemoTill() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold uppercase">Demo till</h1>
-          <p className="text-sm text-muted-foreground">
-            Practice the till without recording anything. Nothing here is a real sale.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      {isNew ? (
+        <PanelHead line={"Practise here: nothing is a real sale"}>
           {session && (
-            <Badge variant="secondary">
-              Demo till open · {salesCount} practice sale{salesCount === 1 ? "" : "s"} ·{" "}
+            <Pill tone="gold" className="h-10 px-3">
+              Demo till open, {salesCount} practice sale{salesCount === 1 ? "" : "s"},{" "}
               {rand(cashSalesCents / 100)} cash
-            </Badge>
+            </Pill>
           )}
-          <Button type="button" variant="outline" size="sm" onClick={reset} disabled={!stock}>
-            <RotateCcw size={14} className="mr-1" /> Reset demo
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-10"
+            onClick={reset}
+            disabled={!stock}
+          >
+            <RotateCcw size={14} /> Reset demo
           </Button>
+        </PanelHead>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-extrabold uppercase">Demo till</h1>
+            <p className="text-sm text-muted-foreground">
+              Practice the till without recording anything. Nothing here is a real sale.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {session && (
+              <Badge variant="secondary">
+                Demo till open · {salesCount} practice sale{salesCount === 1 ? "" : "s"} ·{" "}
+                {rand(cashSalesCents / 100)} cash
+              </Badge>
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={reset} disabled={!stock}>
+              <RotateCcw size={14} className="mr-1" /> Reset demo
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         role="note"

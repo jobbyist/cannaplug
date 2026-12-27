@@ -1,3 +1,4 @@
+import { PanelHead, Pill, useNewLook } from "@/components/admin/shell/kit";
 import { getStoredStoreId, useStoredStoreId } from "@/lib/store-scope";
 import { CommerceSuspendedBanner } from "@/components/CommerceSuspendedBanner";
 import { useCommerceSuspended } from "@/hooks/use-commerce-suspended";
@@ -98,6 +99,9 @@ export function PosPanel() {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const commerce = useCommerceSuspended();
+  const isNew = useNewLook();
+  const jump = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const refresh = useCallback(async () => {
     try {
@@ -126,27 +130,50 @@ export function PosPanel() {
       {commerce.suspended && (
         <CommerceSuspendedBanner kind="pos" canResume onResumed={() => void commerce.refresh()} />
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold uppercase">Point of sale</h1>
-          <p className="text-sm text-muted-foreground">
-            Prices, totals and stock are always calculated by the server; this screen only sends
-            products and quantities.
-          </p>
-        </div>
-        {data.mySession && (
-          <Badge variant="secondary">
+      {data.mySession && (
+        <PanelHead>
+          <Pill tone="green" className="h-10 px-3">
             Till open since{" "}
             {new Date(data.mySession.opened_at).toLocaleTimeString("en-ZA", {
               hour: "2-digit",
               minute: "2-digit",
+              timeZone: "Africa/Johannesburg",
             })}
             {data.sessionSummary
-              ? ` · ${data.sessionSummary.salesCount} sales · ${rand(data.sessionSummary.salesTotal)}`
+              ? `, ${data.sessionSummary.salesCount} sales, ${rand(data.sessionSummary.salesTotal)}`
               : ""}
-          </Badge>
-        )}
-      </div>
+          </Pill>
+          <Button size="sm" variant="outline" className="h-10" onClick={() => jump("pos-cashup")}>
+            <Banknote size={14} /> Cash up
+          </Button>
+          <Button size="sm" variant="outline" className="h-10" onClick={() => jump("pos-sales")}>
+            Sales this session
+          </Button>
+        </PanelHead>
+      )}
+      {!isNew && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-extrabold uppercase">Point of sale</h1>
+            <p className="text-sm text-muted-foreground">
+              Prices, totals and stock are always calculated by the server; this screen only sends
+              products and quantities.
+            </p>
+          </div>
+          {data.mySession && (
+            <Badge variant="secondary">
+              Till open since{" "}
+              {new Date(data.mySession.opened_at).toLocaleTimeString("en-ZA", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+              {data.sessionSummary
+                ? ` · ${data.sessionSummary.salesCount} sales · ${rand(data.sessionSummary.salesTotal)}`
+                : ""}
+            </Badge>
+          )}
+        </div>
+      )}
       {error && <div className={errorClass}>{error}</div>}
 
       {!data.mySession ? (
@@ -154,14 +181,18 @@ export function PosPanel() {
       ) : (
         <>
           <SaleScreen data={data} session={data.mySession} onChanged={changed} />
-          <RecentSales data={data} session={data.mySession} onChanged={changed} />
+          <div id="pos-sales" className="scroll-mt-24">
+            <RecentSales data={data} session={data.mySession} onChanged={changed} />
+          </div>
           <TillExpenses
             sessionId={data.mySession.id}
             cashup={data.sessionCashup}
             isManager={data.isManager}
             onChanged={changed}
           />
-          <CloseTill session={data.mySession} cashup={data.sessionCashup} onChanged={changed} />
+          <div id="pos-cashup" className="scroll-mt-24">
+            <CloseTill session={data.mySession} cashup={data.sessionCashup} onChanged={changed} />
+          </div>
         </>
       )}
 
@@ -333,6 +364,69 @@ type Receipt = {
   cashReceivedCents: number | null;
 };
 
+const TILE_TONES = [
+  "bg-[#DDEFE3] text-[#14612F] dark:bg-emerald-400/20 dark:text-emerald-200",
+  "bg-[#F7EBC9] text-[#6B5000] dark:bg-yellow-300/20 dark:text-yellow-100",
+  "bg-[#FBE1DE] text-[#8F2A20] dark:bg-red-400/20 dark:text-red-200",
+  "bg-[#E4EAF8] text-[#2A4694] dark:bg-blue-400/20 dark:text-blue-200",
+];
+/** Same category, same colour, every time. */
+const tileTone = (category: string) =>
+  TILE_TONES[[...category].reduce((n, c) => n + c.charCodeAt(0), 0) % TILE_TONES.length]!;
+
+/** A product on the redesigned till: a big tap target with its price and what is left. */
+function ProductTile({
+  p,
+  on,
+  onAdd,
+  onHover,
+}: {
+  p: CatalogItem;
+  on: boolean;
+  onAdd: () => void;
+  onHover: () => void;
+}) {
+  const out = p.available <= 0;
+  const low = !out && p.available <= 5;
+  return (
+    <button
+      type="button"
+      disabled={out}
+      onClick={onAdd}
+      onMouseEnter={onHover}
+      className={`flex h-full min-h-[5rem] w-full overflow-hidden rounded-xl border bg-card text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${on ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/60"}`}
+    >
+      <span
+        aria-hidden
+        className={`hidden w-8 shrink-0 place-items-center text-xs font-bold sm:grid ${tileTone(p.category)}`}
+      >
+        {p.category.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 p-2.5">
+        <span className="line-clamp-2 pr-8 text-[0.82rem] [overflow-wrap:anywhere] sm:text-sm font-semibold leading-snug">
+          {p.name}
+        </span>
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="text-sm font-bold">
+            {rand(p.price_rand)}
+            {p.regular_price_rand != null && (
+              <s className="ml-1 text-xs font-normal text-muted-foreground">
+                {rand(p.regular_price_rand)}
+              </s>
+            )}
+          </span>
+          <span
+            className={`text-xs ${out ? "font-semibold text-destructive" : low ? "font-semibold text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
+          >
+            {out ? "Out of stock" : low ? `${formatQty(p.available)} left` : formatQty(p.available)}
+            {!out && !low && <span className="sr-only"> available</span>}
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
 /** Demo till: the same screen, but completing a sale only works it out in the browser (nothing is saved). */
 export type DemoHooks = {
   nextReceiptNumber: () => string;
@@ -372,14 +466,22 @@ export function SaleScreen({
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const keys = useRef(createKeyStore());
 
+  const isNew = useNewLook();
+  const basketRef = useRef<HTMLDivElement>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [saleFor, setSaleFor] = useState<CatalogItem | null>(null);
   const [saleNotice, setSaleNotice] = useState<string | null>(null);
   const categories = useMemo(() => categoryCounts(data.catalog), [data.catalog]);
   // Typing narrows to the best 8; browsing a category shows more of it.
   const results = useMemo(
-    () => searchCatalog(data.catalog, query, category && !query.trim() ? 40 : 8, category),
-    [data.catalog, query, category],
+    () =>
+      searchCatalog(
+        data.catalog,
+        query,
+        category && !query.trim() ? (isNew ? 60 : 40) : isNew ? 12 : 8,
+        category,
+      ),
+    [data.catalog, query, category, isNew],
   );
   useEffect(() => setHighlight(0), [query, category]);
 
@@ -609,7 +711,11 @@ export function SaleScreen({
             ref={searchRef}
             autoFocus
             className="h-11 pl-9 text-base"
-            placeholder="Search product, strain or category…  ( / )   tip: 3*blue adds 3"
+            placeholder={
+              isNew
+                ? "Search or scan a product  ( / )"
+                : "Search product, strain or category…  ( / )   tip: 3*blue adds 3"
+            }
             aria-label="Search products"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -637,7 +743,7 @@ export function SaleScreen({
                   setCategory(c.category);
                   searchRef.current?.focus();
                 }}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${category === c.category ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
+                className={`shrink-0 border text-xs font-semibold transition ${isNew ? "h-10 rounded-xl px-3.5 sm:h-9" : "rounded-full px-3 py-1"} ${category === c.category ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
               >
                 {c.category ?? "All"} <span className="opacity-70">{c.count}</span>
               </button>
@@ -656,55 +762,68 @@ export function SaleScreen({
             {saleNotice}
           </p>
         )}
-        <ul id="pos-results" role="listbox" className="grid gap-1.5">
+        <ul
+          id="pos-results"
+          role="listbox"
+          className={isNew ? "grid grid-cols-2 gap-2 @4xl:grid-cols-3" : "grid gap-1.5"}
+        >
           {results.map((p, i) => (
             <li
               key={p.id}
               role="option"
               id={`pos-result-${p.id}`}
               aria-selected={i === highlight}
-              className="flex items-stretch gap-1.5"
+              className={isNew ? "relative min-w-0" : "flex items-stretch gap-1.5"}
             >
-              <button
-                type="button"
-                disabled={p.available <= 0}
-                onClick={() => addProduct(p.id, parseQuickQuantity(query).quantity)}
-                onMouseEnter={() => setHighlight(i)}
-                className={`flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${i === highlight ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{p.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[p.category, p.subcategory, p.strain_type].filter(Boolean).join(" · ")}
+              {isNew ? (
+                <ProductTile
+                  p={p}
+                  on={i === highlight}
+                  onAdd={() => addProduct(p.id, parseQuickQuantity(query).quantity)}
+                  onHover={() => setHighlight(i)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  disabled={p.available <= 0}
+                  onClick={() => addProduct(p.id, parseQuickQuantity(query).quantity)}
+                  onMouseEnter={() => setHighlight(i)}
+                  className={`flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${i === highlight ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{p.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[p.category, p.subcategory, p.strain_type].filter(Boolean).join(" · ")}
+                    </span>
                   </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block text-sm font-bold">
-                    {p.regular_price_rand != null && (
-                      <>
-                        <span className="mr-1 rounded bg-[#D4AF37] px-1 text-[0.6rem] font-bold uppercase text-[#0B3D20]">
-                          Sale
-                        </span>
-                        <s className="mr-1 text-xs font-normal text-muted-foreground">
-                          {rand(p.regular_price_rand)}
-                        </s>
-                      </>
-                    )}
-                    {rand(p.price_rand)}
+                  <span className="shrink-0 text-right">
+                    <span className="block text-sm font-bold">
+                      {p.regular_price_rand != null && (
+                        <>
+                          <span className="mr-1 rounded bg-[#D4AF37] px-1 text-[0.6rem] font-bold uppercase text-[#0B3D20]">
+                            Sale
+                          </span>
+                          <s className="mr-1 text-xs font-normal text-muted-foreground">
+                            {rand(p.regular_price_rand)}
+                          </s>
+                        </>
+                      )}
+                      {rand(p.price_rand)}
+                    </span>
+                    <span
+                      className={`block text-[0.7rem] ${p.available <= 0 ? "text-destructive" : p.available <= 5 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
+                    >
+                      {p.available <= 0 ? "Out of stock" : `${formatQty(p.available)} available`}
+                    </span>
                   </span>
-                  <span
-                    className={`block text-[0.7rem] ${p.available <= 0 ? "text-destructive" : p.available <= 5 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
-                  >
-                    {p.available <= 0 ? "Out of stock" : `${formatQty(p.available)} available`}
-                  </span>
-                </span>
-              </button>
+                </button>
+              )}
               <button
                 type="button"
                 title={p.regular_price_rand != null ? "Change or end the sale" : "Put on sale"}
                 aria-label={`${p.regular_price_rand != null ? "Change sale for" : "Put on sale:"} ${p.name}`}
                 onClick={() => setSaleFor(p)}
-                className={`flex w-10 shrink-0 items-center justify-center rounded-lg border transition hover:bg-muted ${p.regular_price_rand != null ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#0B3D20]" : "border-border text-muted-foreground"}`}
+                className={`flex shrink-0 items-center justify-center rounded-lg border transition hover:bg-muted ${isNew ? "absolute right-1.5 top-1.5 h-8 w-8" : "w-10"} ${p.regular_price_rand != null ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#0B3D20]" : "border-border text-muted-foreground"}`}
               >
                 <BadgePercent size={16} />
               </button>
@@ -742,7 +861,22 @@ export function SaleScreen({
       </div>
 
       {/* Cart + payment: stays on screen while the product list scrolls, and scrolls by itself when it is taller. */}
-      <div className="admin-stick flex min-w-0 flex-col gap-4">
+      <div ref={basketRef} className="admin-stick flex min-w-0 scroll-mt-4 flex-col gap-4">
+        {isNew && lines.length > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              basketRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+            className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 flex h-14 items-center gap-3 rounded-2xl bg-primary px-4 font-semibold text-primary-foreground shadow-lg md:hidden"
+          >
+            <span className="grid h-7 min-w-7 place-items-center rounded-full bg-white px-1.5 text-sm font-bold text-[#0B3D20]">
+              {lines.length}
+            </span>
+            <span className="flex-1 text-left">Basket and pay</span>
+            {money(totalCents)}
+          </button>
+        )}
         {receipt && (
           <ReceiptCard
             demo={!!demo}

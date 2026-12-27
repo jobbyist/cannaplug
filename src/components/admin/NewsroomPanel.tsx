@@ -1,3 +1,4 @@
+import { PanelHead } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useState } from "react";
 import { EyeOff, ImageDown, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export function NewsroomPanel() {
   return (
     <div className="grid gap-5">
       <h1 className="font-display text-xl font-extrabold uppercase">Newsroom</h1>
+      <PanelHead line="Article photos and Journal comments" />
       {error && (
         <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
           {error}

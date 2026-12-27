@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,17 @@ export function PanelHead({ line, children }: { line?: ReactNode; children?: Rea
       {children && slots.actions && createPortal(children, slots.actions)}
     </>
   );
+}
+
+/** Details open above the list on a phone: scroll to them when a row is tapped. On a laptop they sit beside it. */
+export function useBringIntoView<T extends HTMLElement>(openId: string | null) {
+  const ref = useRef<T>(null);
+  const active = useNewLook();
+  useEffect(() => {
+    if (active && openId && ref.current && window.innerWidth < 1024)
+      ref.current.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [active, openId]);
+  return ref;
 }
 
 export type Tone = "green" | "amber" | "gold" | "red" | "blue" | "grey";

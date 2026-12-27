@@ -1,3 +1,4 @@
+import { PanelHead } from "@/components/admin/shell/kit";
 import { useRef, useState } from "react";
 import { Archive, Pencil, Pin, RotateCcw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,7 @@ export function NotificationsPanel({
   return (
     <div className="grid gap-5">
       <h1 className="font-display text-xl font-extrabold uppercase">Notifications</h1>
+      <PanelHead line="Messages staff see in the bell and, once alerts are on, on their phones" />
       {error && (
         <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
           {error}

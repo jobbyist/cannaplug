@@ -1,3 +1,4 @@
+import { PanelHead, useNewLook } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useState } from "react";
 import { ReadinessChecklist } from "@/components/admin/ClinicalReadiness";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 
 export function ClinicalDocsPanel() {
+  const isNew = useNewLook();
   const [section, setSection] = useState<Section>("Requests");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [docs, setDocs] = useState<AdminDocumentRow[]>([]);
@@ -117,7 +119,8 @@ export function ClinicalDocsPanel() {
 
   return (
     <div className="grid gap-5">
-      <div>
+      <PanelHead line="Practitioners, templates, signatures and oversight. Clinical content is never shown here." />
+      <div className={isNew ? "hidden" : ""}>
         <h1 className="font-display text-2xl font-extrabold uppercase">Clinical documents</h1>
         <p className="text-sm text-muted-foreground">
           Practitioners, approved templates, signature policy and oversight. Clinical content is

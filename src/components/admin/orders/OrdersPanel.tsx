@@ -1,5 +1,7 @@
 import { StaffBadge } from "@/components/StaffBadge";
 import { useEffect, useState } from "react";
+import { useBringIntoView, useNewLook } from "@/components/admin/shell/kit";
+import { OrderActions, OrderHead, OrdersList } from "@/components/admin/orders/OrdersView";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,7 +79,10 @@ export function OrdersPanel({
   onArchive,
   showArchived = false,
   onToggleArchived,
+  onClose,
 }: {
+  /** Closes the open order (new look). */
+  onClose?: () => void;
   onLoadMore?: () => Promise<void>;
   /** Managers can archive (hide) cancelled or unpaid orders; omit for everyone else. */
   onArchive?: (orderId: string, archived: boolean, reason: string) => Promise<void>;
@@ -102,47 +107,68 @@ export function OrdersPanel({
 }) {
   // The EFT form unmounts the moment the order is confirmed, so its outcome message lives here.
   const [paymentNote, setPaymentNote] = useState<{ orderId: string; text: string } | null>(null);
+  const isNew = useNewLook();
+  const openId = selected?.id ?? null;
+  const panel = useBringIntoView<HTMLElement>(openId);
   // Unpaid orders are confirmed through the EFT receipt form below (records the bank reference and
   // checks the amount), not by a bare status change.
   const next = selected ? nextStatuses(selected.status, selected.delivery_method) : [];
   return (
     <div className={`grid gap-6 ${selected ? "@4xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
-      <div className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-xl font-extrabold uppercase">Orders</h1>
-          {onToggleArchived && (
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(e) => onToggleArchived(e.target.checked)}
-              />
-              Show archived orders
-            </label>
+      {isNew ? (
+        <OrdersList
+          orders={orders}
+          selectedId={openId}
+          onSelect={onSelect}
+          onLoadMore={onLoadMore}
+          showArchived={showArchived}
+          onToggleArchived={onToggleArchived}
+        />
+      ) : (
+        <div className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-display text-xl font-extrabold uppercase">Orders</h1>
+            {onToggleArchived && (
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={showArchived}
+                  onChange={(e) => onToggleArchived(e.target.checked)}
+                />
+                Show archived orders
+              </label>
+            )}
+          </div>
+          <OrderTable orders={orders} onSelect={onSelect} />
+          {onLoadMore && (
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => void onLoadMore()}>
+              Load older orders
+            </Button>
           )}
         </div>
-        <OrderTable orders={orders} onSelect={onSelect} />
-        {onLoadMore && (
-          <Button variant="outline" size="sm" className="mt-4" onClick={() => void onLoadMore()}>
-            Load older orders
-          </Button>
-        )}
-      </div>
+      )}
       {selected && (
-        <aside className="admin-stick order-first min-w-0 rounded-xl border border-border bg-card p-5 @4xl:order-none">
-          <div className="mb-4 flex items-start justify-between">
-            <div>
-              <p className="flex items-center gap-2 font-display text-lg font-bold">
-                {selected.order_number}
-                {selected.staff_purchase && <StaffBadge />}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {selected.customer_name ?? "Customer"}
-              </p>
+        <aside
+          ref={panel}
+          className="admin-stick order-first min-w-0 scroll-mt-4 rounded-xl border border-border bg-card p-5 @4xl:order-none"
+        >
+          {isNew ? (
+            <OrderHead order={selected} onClose={onClose} />
+          ) : (
+            <div className="mb-4 flex items-start justify-between">
+              <div>
+                <p className="flex items-center gap-2 font-display text-lg font-bold">
+                  {selected.order_number}
+                  {selected.staff_purchase && <StaffBadge />}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {selected.customer_name ?? "Customer"}
+                </p>
+              </div>
+              <Badge variant={statusVariant(selected.status)}>{statusLabel(selected.status)}</Badge>
             </div>
-            <Badge variant={statusVariant(selected.status)}>{statusLabel(selected.status)}</Badge>
-          </div>
-          <div className="mb-5 space-y-2 text-xs">
+          )}
+          <div className={`mb-5 space-y-2 ${isNew ? "text-sm" : "text-xs"}`}>
             {selected.items.map((item) => (
               <div key={item.id} className="flex justify-between">
                 <span>
@@ -204,23 +230,29 @@ export function OrdersPanel({
                   onResult={(text) => setPaymentNote(text ? { orderId: selected.id, text } : null)}
                 />
               )}
-            <p className="mb-2 text-[0.65rem] font-bold uppercase text-muted-foreground">
-              Next fulfilment steps
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {next.map((status) => (
-                <Button
-                  key={status}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void onTransition(selected.id, status)}
-                >
-                  {statusLabel(status)}
-                </Button>
-              ))}
-            </div>
-            {!next.length && (
-              <p className="text-xs text-muted-foreground">No further transitions.</p>
+            {isNew ? (
+              <OrderActions order={selected} onTransition={onTransition} />
+            ) : (
+              <>
+                <p className="mb-2 text-[0.65rem] font-bold uppercase text-muted-foreground">
+                  Next fulfilment steps
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {next.map((status) => (
+                    <Button
+                      key={status}
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void onTransition(selected.id, status)}
+                    >
+                      {statusLabel(status)}
+                    </Button>
+                  ))}
+                </div>
+                {!next.length && (
+                  <p className="text-xs text-muted-foreground">No further transitions.</p>
+                )}
+              </>
             )}
           </div>
           {onArchive && (

@@ -1,3 +1,4 @@
+import { PanelHead, StatStrip, useNewLook } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Coins, PlusCircle, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -61,6 +62,7 @@ export function IdCreditsCard({
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"topup" | "reserve" | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const isNew = useNewLook();
 
   const load = useCallback(async () => {
     try {
@@ -94,10 +96,44 @@ export function IdCreditsCard({
 
   return (
     <section
-      className="mb-6 rounded-xl border border-border bg-card p-4"
+      className={isNew ? "mb-4" : "mb-6 rounded-xl border border-border bg-card p-4"}
       aria-label="ID-check credits"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <PanelHead>
+        <Button size="sm" variant="outline" className="h-10" onClick={() => setDialog("topup")}>
+          <PlusCircle size={14} /> Record top-up
+        </Button>
+        {canSetReserve && (
+          <Button size="sm" variant="outline" className="h-10" onClick={() => setDialog("reserve")}>
+            <Settings2 size={14} /> Reserve
+          </Button>
+        )}
+      </PanelHead>
+      {isNew && (
+        <StatStrip
+          label="ID-check credits"
+          items={[
+            {
+              label: "Credits left",
+              value: data.available,
+              hint: `about ${data.checks_left ?? 0} new members`,
+              tone: health === "ok" ? "green" : health === "low" ? "amber" : "red",
+            },
+            {
+              label: "Reserved for imports",
+              value: data.reserved,
+              hint: `${data.reserved_checks_left ?? 0} imported members`,
+            },
+            {
+              label: "Used in 30 days",
+              value: data.used_last_30_days,
+              hint: `${data.charged_members} members in total`,
+            },
+            { label: "Alert at", value: data.low_balance_threshold, hint: "emails the owner" },
+          ]}
+        />
+      )}
+      <div className={isNew ? "hidden" : "flex flex-wrap items-start justify-between gap-3"}>
         <div>
           <h2 className="flex items-center gap-2 font-display text-sm font-bold uppercase">
             <Coins size={16} className="text-[#D4AF37]" /> ID-check credits
@@ -144,7 +180,7 @@ export function IdCreditsCard({
         </p>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className={isNew ? "hidden" : "mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4"}>
         <div>
           <p className="text-[0.65rem] font-bold uppercase text-muted-foreground">Available</p>
           <p className="font-display text-2xl font-extrabold" data-testid="credits-available">
@@ -184,10 +220,7 @@ export function IdCreditsCard({
       )}
 
       {data.recent.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-1 text-[0.65rem] font-bold uppercase text-muted-foreground">
-            Recent activity
-          </p>
+        <CreditActivity collapsed={isNew}>
           <ul className="divide-y divide-border text-xs">
             {recent.map((m) => (
               <li key={m.id} className="flex items-center justify-between gap-2 py-1.5">
@@ -222,7 +255,7 @@ export function IdCreditsCard({
               {showAll ? "Show less" : `Show all ${data.recent.length}`}
             </button>
           )}
-        </div>
+        </CreditActivity>
       )}
 
       <TopUpDialog
@@ -427,5 +460,31 @@ function ReserveDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CreditActivity({
+  collapsed,
+  children,
+}: {
+  collapsed: boolean;
+  children: React.ReactNode;
+}) {
+  if (collapsed)
+    return (
+      <details className="mt-2 px-1">
+        <summary className="cursor-pointer text-xs font-semibold text-primary">
+          Credit history
+        </summary>
+        <div className="mt-2 rounded-2xl border border-border bg-card px-4 py-2">{children}</div>
+      </details>
+    );
+  return (
+    <div className="mt-4">
+      <p className="mb-1 text-[0.65rem] font-bold uppercase text-muted-foreground">
+        Recent activity
+      </p>
+      {children}
+    </div>
   );
 }

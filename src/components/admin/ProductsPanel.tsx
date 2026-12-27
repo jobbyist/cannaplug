@@ -1,3 +1,4 @@
+import { PanelHead, StatStrip, useNewLook } from "@/components/admin/shell/kit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   PackageOpen,
@@ -81,6 +82,7 @@ export function ProductsPanel({
   /** Stock levels for the "Out of stock" filter (the Inventory list). Injected so tests need no server. */
   loadStock?: () => Promise<InventoryRow[]>;
 }) {
+  const isNew = useNewLook();
   const [showArchived, setShowArchived] = useState(false);
   const [deleting, setDeleting] = useState<AdminProduct | null>(null);
   const [busy, setBusy] = useState(false);
@@ -228,75 +230,134 @@ export function ProductsPanel({
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-extrabold uppercase">Products</h1>
-          <p className="text-sm text-muted-foreground">
-            Managers and admins edit products. Prices keep their history; cost prices are visible to
-            managers only.
-            {canEdit && " Tick products to switch several on or off at once."}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex flex-wrap gap-2">
-            <ProductCsv onSaved={onSaved} />
-            <CatalogueImport onImported={onSaved} />
-            <Button size="sm" onClick={() => setEditingProduct("new")}>
-              <PlusCircle size={14} /> Add product
-            </Button>
+      {isNew ? (
+        <>
+          <PanelHead
+            line={
+              canEdit
+                ? "Tick products to switch several on or off at once"
+                : "Managers and admins can edit products"
+            }
+          >
+            {canEdit && (
+              <>
+                <ProductCsv onSaved={onSaved} />
+                <CatalogueImport onImported={onSaved} />
+                <Button size="sm" onClick={() => setEditingProduct("new")}>
+                  <PlusCircle size={14} /> Add product
+                </Button>
+              </>
+            )}
+          </PanelHead>
+          <StatStrip
+            label="Products at a glance"
+            items={[
+              {
+                label: "Products",
+                value: pool.length,
+                hint: `${activeCount} on sale`,
+                active: filters.status === "all" && filters.stock === "all",
+                onClick: () => setFilters((f) => ({ ...f, status: "all", stock: "all" })),
+              },
+              {
+                label: "Switched off",
+                value: pool.length - activeCount,
+                hint: "hidden from the shop",
+                active: filters.status === "inactive",
+                onClick: () =>
+                  setFilters((f) => ({
+                    ...f,
+                    status: f.status === "inactive" ? "all" : "inactive",
+                  })),
+              },
+              {
+                label: "Out of stock",
+                value: stock === null ? "–" : outCount,
+                hint: "nothing on hand",
+                tone: outCount ? "red" : "grey",
+                active: filters.stock === "out",
+                ...(stock === null
+                  ? {}
+                  : { onClick: () => set("stock", filters.stock === "out" ? "all" : "out") }),
+              },
+            ]}
+          />
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-xl font-extrabold uppercase">Products</h1>
+              <p className="text-sm text-muted-foreground">
+                Managers and admins edit products. Prices keep their history; cost prices are
+                visible to managers only.
+                {canEdit && " Tick products to switch several on or off at once."}
+              </p>
+            </div>
+            {canEdit && (
+              <div className="flex flex-wrap gap-2">
+                <ProductCsv onSaved={onSaved} />
+                <CatalogueImport onImported={onSaved} />
+                <Button size="sm" onClick={() => setEditingProduct("new")}>
+                  <PlusCircle size={14} /> Add product
+                </Button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <button
-          type="button"
-          aria-pressed={filters.status === "all" && filters.stock === "all"}
-          onClick={() => setFilters((f) => ({ ...f, status: "all", stock: "all" }))}
-          className={`rounded-xl border bg-card p-3 text-left transition hover:border-primary/60 ${filters.status === "all" && filters.stock === "all" ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
-        >
-          <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
-            <PackageOpen size={13} className="text-primary" /> Products
-          </span>
-          <span className="mt-1 block font-display text-2xl font-extrabold text-primary">
-            {pool.length}
-          </span>
-          <span className="block text-[0.68rem] text-muted-foreground">
-            {activeCount} active · {pool.length - activeCount} inactive
-          </span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={filters.status === "inactive"}
-          onClick={() =>
-            setFilters((f) => ({ ...f, status: f.status === "inactive" ? "all" : "inactive" }))
-          }
-          className={`rounded-xl border bg-card p-3 text-left transition hover:border-primary/60 ${filters.status === "inactive" ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
-        >
-          <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
-            <PowerOff size={13} className="text-muted-foreground" /> Inactive
-          </span>
-          <span className="mt-1 block font-display text-2xl font-extrabold text-muted-foreground">
-            {pool.length - activeCount}
-          </span>
-          <span className="block text-[0.68rem] text-muted-foreground">Hidden from the shop</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={filters.stock === "out"}
-          disabled={stock === null}
-          onClick={() => set("stock", filters.stock === "out" ? "all" : "out")}
-          className={`col-span-2 rounded-xl border bg-card p-3 text-left transition hover:border-primary/60 disabled:opacity-60 sm:col-span-1 ${filters.stock === "out" ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
-        >
-          <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
-            <X size={13} className="text-destructive" /> Out of stock
-          </span>
-          <span className="mt-1 block font-display text-2xl font-extrabold text-destructive">
-            {stock === null ? "–" : outCount}
-          </span>
-          <span className="block text-[0.68rem] text-muted-foreground">Nothing on hand</span>
-        </button>
-      </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <button
+              type="button"
+              aria-pressed={filters.status === "all" && filters.stock === "all"}
+              onClick={() => setFilters((f) => ({ ...f, status: "all", stock: "all" }))}
+              className={`rounded-xl border bg-card p-3 text-left transition hover:border-primary/60 ${filters.status === "all" && filters.stock === "all" ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+            >
+              <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
+                <PackageOpen size={13} className="text-primary" /> Products
+              </span>
+              <span className="mt-1 block font-display text-2xl font-extrabold text-primary">
+                {pool.length}
+              </span>
+              <span className="block text-[0.68rem] text-muted-foreground">
+                {activeCount} active · {pool.length - activeCount} inactive
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filters.status === "inactive"}
+              onClick={() =>
+                setFilters((f) => ({ ...f, status: f.status === "inactive" ? "all" : "inactive" }))
+              }
+              className={`rounded-xl border bg-card p-3 text-left transition hover:border-primary/60 ${filters.status === "inactive" ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+            >
+              <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
+                <PowerOff size={13} className="text-muted-foreground" /> Inactive
+              </span>
+              <span className="mt-1 block font-display text-2xl font-extrabold text-muted-foreground">
+                {pool.length - activeCount}
+              </span>
+              <span className="block text-[0.68rem] text-muted-foreground">
+                Hidden from the shop
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filters.stock === "out"}
+              disabled={stock === null}
+              onClick={() => set("stock", filters.stock === "out" ? "all" : "out")}
+              className={`col-span-2 rounded-xl border bg-card p-3 text-left transition hover:border-primary/60 disabled:opacity-60 sm:col-span-1 ${filters.stock === "out" ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+            >
+              <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
+                <X size={13} className="text-destructive" /> Out of stock
+              </span>
+              <span className="mt-1 block font-display text-2xl font-extrabold text-destructive">
+                {stock === null ? "–" : outCount}
+              </span>
+              <span className="block text-[0.68rem] text-muted-foreground">Nothing on hand</span>
+            </button>
+          </div>
+        </>
+      )}
 
       <div className="grid gap-2 rounded-xl border border-border bg-card p-3 @3xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] @3xl:items-end">
         <div className="relative">
@@ -473,7 +534,15 @@ export function ProductsPanel({
         </div>
       )}
 
-      <ul className="grid gap-2" aria-label="Products">
+      <ul
+        className={
+          isNew
+            ? "divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
+            : "grid gap-2"
+        }
+        aria-label="Products"
+        hidden={isNew && shown.length === 0}
+      >
         {shown.slice(0, limit).map((p) => {
           const archived = isArchived(p);
           const out = !archived && outIds.has(p.id);
@@ -481,7 +550,7 @@ export function ProductsPanel({
             <li
               key={p.id}
               data-selected={selected.has(p.id) || undefined}
-              className={`grid gap-3 rounded-xl border bg-card p-3 sm:items-center ${
+              className={`grid gap-3 sm:items-center ${isNew ? "px-4 py-3" : "rounded-xl border bg-card p-3"} ${
                 canEdit
                   ? "sm:grid-cols-[auto_minmax(0,1fr)_10rem_auto]"
                   : "sm:grid-cols-[minmax(0,1fr)_10rem_auto]"

@@ -11,7 +11,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { PanelHead, Segments, StatStrip, useNewLook } from "@/components/admin/shell/kit";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -143,6 +150,7 @@ export function SalesReportsPanel({
     live: range === "today" || range === "7d" || range === "30d" || range === "month",
     ...(load ? { load } : {}),
   });
+  const isNew = useNewLook();
   const storeId = useStoredStoreId();
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -217,86 +225,170 @@ export function SalesReportsPanel({
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-extrabold uppercase">Reports</h1>
-          <p className="text-sm text-muted-foreground">
-            {r?.stores?.length ? <b data-testid="report-stores">{r.stores.join(" + ")}. </b> : null}
-            Till and online sales together. Online orders count once paid. Times are South African.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-            <SelectTrigger aria-label="Period" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(RANGE_LABEL) as RangeKey[]).map((k) => (
-                <SelectItem key={k} value={k}>
-                  {RANGE_LABEL[k]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {range === "custom" && (
-            <>
-              <Input
-                type="date"
-                aria-label="From"
-                className="w-40"
-                value={custom.from}
-                max={sastDay()}
-                onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))}
-              />
-              <Input
-                type="date"
-                aria-label="To"
-                className="w-40"
-                value={custom.to}
-                max={sastDay()}
-                onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))}
-              />
-            </>
-          )}
-          <Button variant="outline" size="sm" onClick={() => void refresh()}>
-            <RefreshCw size={14} /> Refresh
-          </Button>
-          <div role="group" aria-label="Download report" className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void exportAs("pdf")}
-              disabled={!r || !!exporting}
-            >
-              <FileText size={14} /> {exporting === "pdf" ? "Making PDF…" : "PDF"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void exportAs("docx")}
-              disabled={!r || !!exporting}
-            >
-              <FileType2 size={14} /> {exporting === "docx" ? "Making Word…" : "Word"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void exportAs("xlsx")}
-              disabled={!r || !!exporting}
-            >
-              <FileSpreadsheet size={14} /> {exporting === "xlsx" ? "Making Excel…" : "Excel"}
-            </Button>
-            <Button variant="outline" size="sm" onClick={download} disabled={!r}>
-              <Download size={14} /> CSV
+      {isNew ? (
+        <>
+          <PanelHead
+            line={
+              <>
+                {r?.stores?.length ? (
+                  <b data-testid="report-stores">{r.stores.join(" + ")}. </b>
+                ) : null}
+                Till and online sales together, South African time
+              </>
+            }
+          >
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="h-10" disabled={!r || !!exporting}>
+                  <Download size={14} /> {exporting ? "Making file…" : "Download"}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => void exportAs("pdf")}>
+                  <FileText size={14} /> PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportAs("docx")}>
+                  <FileType2 size={14} /> Word
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportAs("xlsx")}>
+                  <FileSpreadsheet size={14} /> Excel
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={download}>
+                  <Download size={14} /> CSV
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {canEmail && singleDay && (
+              <Button
+                size="sm"
+                className="h-10"
+                onClick={() => void sendEmail()}
+                disabled={sending || !r}
+              >
+                <Mail size={14} /> Email to managers
+              </Button>
+            )}
+          </PanelHead>
+          <div className="flex flex-wrap items-center gap-2">
+            <Segments
+              label="Period"
+              value={range}
+              onChange={setRange}
+              items={(Object.keys(RANGE_LABEL) as RangeKey[]).map((k) => ({
+                id: k,
+                label: RANGE_LABEL[k],
+              }))}
+            />
+            {range === "custom" && (
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  type="date"
+                  aria-label="From"
+                  className="w-40"
+                  value={custom.from}
+                  max={sastDay()}
+                  onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))}
+                />
+                <Input
+                  type="date"
+                  aria-label="To"
+                  className="w-40"
+                  value={custom.to}
+                  max={sastDay()}
+                  onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))}
+                />
+              </div>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => void refresh()}>
+              <RefreshCw size={14} /> Refresh
             </Button>
           </div>
-          {canEmail && singleDay && (
-            <Button size="sm" onClick={() => void sendEmail()} disabled={sending || !r}>
-              <Mail size={14} /> Email to managers
+        </>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-xl font-extrabold uppercase">Reports</h1>
+            <p className="text-sm text-muted-foreground">
+              {r?.stores?.length ? (
+                <b data-testid="report-stores">{r.stores.join(" + ")}. </b>
+              ) : null}
+              Till and online sales together. Online orders count once paid. Times are South
+              African.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
+              <SelectTrigger aria-label="Period" className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(RANGE_LABEL) as RangeKey[]).map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {RANGE_LABEL[k]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {range === "custom" && (
+              <>
+                <Input
+                  type="date"
+                  aria-label="From"
+                  className="w-40"
+                  value={custom.from}
+                  max={sastDay()}
+                  onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))}
+                />
+                <Input
+                  type="date"
+                  aria-label="To"
+                  className="w-40"
+                  value={custom.to}
+                  max={sastDay()}
+                  onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))}
+                />
+              </>
+            )}
+            <Button variant="outline" size="sm" onClick={() => void refresh()}>
+              <RefreshCw size={14} /> Refresh
             </Button>
-          )}
+            <div role="group" aria-label="Download report" className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void exportAs("pdf")}
+                disabled={!r || !!exporting}
+              >
+                <FileText size={14} /> {exporting === "pdf" ? "Making PDF…" : "PDF"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void exportAs("docx")}
+                disabled={!r || !!exporting}
+              >
+                <FileType2 size={14} /> {exporting === "docx" ? "Making Word…" : "Word"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void exportAs("xlsx")}
+                disabled={!r || !!exporting}
+              >
+                <FileSpreadsheet size={14} /> {exporting === "xlsx" ? "Making Excel…" : "Excel"}
+              </Button>
+              <Button variant="outline" size="sm" onClick={download} disabled={!r}>
+                <Download size={14} /> CSV
+              </Button>
+            </div>
+            {canEmail && singleDay && (
+              <Button size="sm" onClick={() => void sendEmail()} disabled={sending || !r}>
+                <Mail size={14} /> Email to managers
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {!validCustom && (
         <p className="text-xs text-destructive">Choose a start date on or before the end date.</p>
       )}
@@ -321,54 +413,121 @@ export function SalesReportsPanel({
             {updatedAt &&
               ` · updated ${updatedAt.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })}`}
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 @5xl:grid-cols-5">
-            <Stat label="Total sales" value={rand(n(r.total))} hint={`${r.transactions} sales`} />
-            <Stat label="Till (net)" value={rand(n(r.pos.net))} hint={`${r.pos.count} sales`} />
-            <Stat
-              label="Online (paid)"
-              value={rand(n(r.online.total))}
-              hint={`${r.online.count} orders`}
-            />
-            <Stat label="Average sale" value={rand(n(r.average_sale))} />
-            <Stat
-              label="Refunds & voids"
-              value={rand(n(r.pos.refunds))}
-              hint={`${r.pos.refund_count} refunds · ${r.pos.voided_count} voided (${rand(n(r.pos.voided_total))})`}
-            />
-            <Stat
-              label="Unpaid online"
-              value={rand(n(r.online.awaiting_total))}
-              hint={`${r.online.awaiting_count} awaiting · ${r.online.cancelled_count} cancelled`}
-            />
-            {r.pos.discounts != null && (
-              <Stat
-                label="Till discounts"
-                value={rand(n(r.pos.discounts))}
-                hint={`${r.pos.discounted_count ?? 0} discounted sales · before discounts ${rand(n(r.pos.before_discounts))}`}
+          {isNew ? (
+            <>
+              <StatStrip
+                label="Sales at a glance"
+                items={[
+                  {
+                    label: "Total sales",
+                    value: rand(n(r.total)),
+                    hint: `${r.transactions} sales`,
+                    tone: "green",
+                  },
+                  { label: "Till", value: rand(n(r.pos.net)), hint: `${r.pos.count} sales` },
+                  {
+                    label: "Online",
+                    value: rand(n(r.online.total)),
+                    hint: `${r.online.count} orders`,
+                  },
+                  { label: "Average sale", value: rand(n(r.average_sale)), hint: "per sale" },
+                  {
+                    label: "Refunds and voids",
+                    value: rand(n(r.pos.refunds) + n(r.pos.voided_total)),
+                    hint: `${r.pos.refund_count} refunds, ${r.pos.voided_count} voids`,
+                  },
+                ]}
               />
-            )}
-            {r.till && (
-              <Stat
-                label="Till expenses"
-                value={rand(n(r.till.expenses_recorded))}
-                hint={`${r.expenses?.length ?? 0} paid from the till`}
+              <StatStrip
+                label="Till and unpaid orders"
+                items={[
+                  {
+                    label: "Unpaid online",
+                    value: rand(n(r.online.awaiting_total)),
+                    hint: `${r.online.awaiting_count} waiting, ${r.online.cancelled_count} cancelled`,
+                  },
+                  ...(r.pos.discounts != null
+                    ? [
+                        {
+                          label: "Till discounts",
+                          value: rand(n(r.pos.discounts)),
+                          hint: `${r.pos.discounted_count ?? 0} discounted sales`,
+                        },
+                      ]
+                    : []),
+                  ...(r.till
+                    ? [
+                        {
+                          label: "Till expenses",
+                          value: rand(n(r.till.expenses_recorded)),
+                          hint: `${r.expenses?.length ?? 0} paid from the till`,
+                        },
+                        {
+                          label: "Cash deposited",
+                          value: rand(n(r.till.deposited)),
+                          hint: `float carried ${rand(n(r.till.float_carried))}`,
+                        },
+                        {
+                          label: "Cash variance",
+                          value: rand(n(r.till.variance)),
+                          hint: `${r.till.sessions_closed} closed, ${r.till.variances_pending} to approve`,
+                          tone: r.till.variances_pending ? ("amber" as const) : ("grey" as const),
+                        },
+                      ]
+                    : []),
+                ]}
               />
-            )}
-            {r.till && (
+            </>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 @5xl:grid-cols-5">
+              <Stat label="Total sales" value={rand(n(r.total))} hint={`${r.transactions} sales`} />
+              <Stat label="Till (net)" value={rand(n(r.pos.net))} hint={`${r.pos.count} sales`} />
               <Stat
-                label="Cash deposited"
-                value={rand(n(r.till.deposited))}
-                hint={`Float carried ${rand(n(r.till.float_carried))}`}
+                label="Online (paid)"
+                value={rand(n(r.online.total))}
+                hint={`${r.online.count} orders`}
               />
-            )}
-            {r.till && (
+              <Stat label="Average sale" value={rand(n(r.average_sale))} />
               <Stat
-                label="Cash variance"
-                value={rand(n(r.till.variance))}
-                hint={`${r.till.sessions_closed} tills closed · ${r.till.variances_pending} awaiting approval`}
+                label="Refunds & voids"
+                value={rand(n(r.pos.refunds))}
+                hint={`${r.pos.refund_count} refunds · ${r.pos.voided_count} voided (${rand(n(r.pos.voided_total))})`}
               />
-            )}
-          </div>
+              <Stat
+                label="Unpaid online"
+                value={rand(n(r.online.awaiting_total))}
+                hint={`${r.online.awaiting_count} awaiting · ${r.online.cancelled_count} cancelled`}
+              />
+              {r.pos.discounts != null && (
+                <Stat
+                  label="Till discounts"
+                  value={rand(n(r.pos.discounts))}
+                  hint={`${r.pos.discounted_count ?? 0} discounted sales · before discounts ${rand(n(r.pos.before_discounts))}`}
+                />
+              )}
+              {r.till && (
+                <Stat
+                  label="Till expenses"
+                  value={rand(n(r.till.expenses_recorded))}
+                  hint={`${r.expenses?.length ?? 0} paid from the till`}
+                />
+              )}
+              {r.till && (
+                <Stat
+                  label="Cash deposited"
+                  value={rand(n(r.till.deposited))}
+                  hint={`Float carried ${rand(n(r.till.float_carried))}`}
+                />
+              )}
+              {r.till && (
+                <Stat
+                  label="Cash variance"
+                  value={rand(n(r.till.variance))}
+                  hint={`${r.till.sessions_closed} tills closed · ${r.till.variances_pending} awaiting approval`}
+                />
+              )}
+            </div>
+          )}
 
           <div className="grid gap-4 @4xl:grid-cols-2">
             {!singleDay && (
