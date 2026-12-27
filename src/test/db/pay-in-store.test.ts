@@ -249,8 +249,10 @@ describe.skipIf(!DB_URL)("pay in store (real PostgreSQL)", () => {
     await sql
       .begin(async (tx) => {
         const [def] = await tx`SELECT pg_get_functiondef(${signature}::regprocedure) AS d`;
-        const broken = String(def!["d"]).replace(from, to);
-        expect(broken).not.toBe(def!["d"]);
+        const mutated = String(def!["d"]).replace(from, to);
+        expect(mutated).not.toBe(def!["d"]);
+        // The store check is a second lock on the same door: take it off so each mutant tests its own rule.
+        const broken = mutated.replace(/\/\* store_guard \*\/ PERFORM [^;]*;/, "");
         await tx.unsafe(broken);
         await fn(tx as unknown as Sql);
         throw new Undo();

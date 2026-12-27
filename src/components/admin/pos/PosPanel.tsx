@@ -1,3 +1,4 @@
+import { getStoredStoreId, useStoredStoreId } from "@/lib/store-scope";
 import { CommerceSuspendedBanner } from "@/components/CommerceSuspendedBanner";
 import { useCommerceSuspended } from "@/hooks/use-commerce-suspended";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -93,18 +94,19 @@ const statusVariant = (s: string) =>
   s === "completed" ? "default" : s === "voided" ? "destructive" : "secondary";
 
 export function PosPanel() {
+  const storeId = useStoredStoreId();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const commerce = useCommerceSuspended();
 
   const refresh = useCallback(async () => {
     try {
-      setData(await getPosOverviewFn());
+      setData(await getPosOverviewFn({ data: { storeId } }));
       setError(null);
     } catch (e) {
       setError(errMsg(e));
     }
-  }, []);
+  }, [storeId]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -1348,7 +1350,7 @@ function RecentSales({
     setLookupError(null);
     setFound(null);
     try {
-      const sale = await findPosSaleFn({ data: { receipt: lookup } });
+      const sale = await findPosSaleFn({ data: { receipt: lookup, storeId: getStoredStoreId() } });
       if (!sale) setLookupError("No sale found with that receipt number.");
       else setFound(sale as SaleView);
     } catch (e) {

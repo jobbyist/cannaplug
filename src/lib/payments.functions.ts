@@ -68,8 +68,17 @@ export const paymentStatusFn = createServerFn({ method: "GET" })
 
 export const getPaymentsOverviewFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(async ({ context }) =>
-    (await import("@/lib/payments/payments-data.server")).getPaymentsOverview(context.userId),
+  .validator((d: { storeId?: string | null } | undefined) =>
+    z
+      .object({ storeId: z.string().uuid().nullish() })
+      .default({})
+      .parse(d ?? {}),
+  )
+  .handler(async ({ context, data }) =>
+    (await import("@/lib/payments/payments-data.server")).getPaymentsOverview(
+      context.userId,
+      data.storeId ?? null,
+    ),
   );
 
 export const submitEftFn = createServerFn({ method: "POST" })

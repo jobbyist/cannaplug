@@ -253,12 +253,12 @@ export async function getPosCustomerRewards(
   return data as unknown as PosCustomerRewards;
 }
 
-export async function getPosOverview(userId: string) {
+export async function getPosOverview(userId: string, storeId: string | null = null) {
   const role = await assertRole(userId, "budtender");
   const isManager = role === "manager" || role === "admin";
   await endExpiredSales(userId);
 
-  const storeIds = await resolveStoreScope(userId, null);
+  const storeIds = await resolveStoreScope(userId, storeId);
   const [drawersRes, openRes, productsRes] = await Promise.all([
     supabaseAdmin
       .from("cash_drawers")
@@ -278,7 +278,7 @@ export async function getPosOverview(userId: string) {
   ]);
   for (const r of [drawersRes, openRes, productsRes]) if (r.error) throw friendlyPosError(r.error);
 
-  // Only tills at the staff member's stores (a session of their own is always theirs to see).
+  // Only tills at the stores in view, so one store's sales never show while working in the other.
   const myDrawerIds = new Set((drawersRes.data ?? []).map((d) => d.id));
   const openSessions = (openRes.data ?? []).filter((s) => myDrawerIds.has(s.drawer_id));
   const mySession = openSessions.find((s) => s.opened_by === userId) ?? null;
@@ -504,13 +504,20 @@ async function loadSales(
   }));
 }
 
-export async function findPosSale(userId: string, receipt: string): Promise<PosSaleView | null> {
+/** A receipt from the stores in view only. */
+export async function findPosSale(
+  userId: string,
+  receipt: string,
+  storeId: string | null = null,
+): Promise<PosSaleView | null> {
   await assertRole(userId, "manager");
+  const stores = await resolveStoreScope(userId, storeId);
   const sales = await loadSales(
     supabaseAdmin
       .from("pos_sales")
       .select("*")
       .eq("receipt_number", receipt.trim().toUpperCase())
+      .in("store_id", stores)
       .limit(1),
   );
   return sales[0] ?? null;

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { rand } from "@/lib/cart";
+import { useStoredStoreId } from "@/lib/store-scope";
 import { PayfastAccountCard } from "./PayfastAccountCard";
 import { EftDetailsCard } from "./EftDetailsCard";
 import {
@@ -35,16 +36,17 @@ export function PaymentsPanel() {
   const [margin, setMargin] = useState("4");
   const [manualRate, setManualRate] = useState("");
 
+  const storeId = useStoredStoreId();
   const load = useCallback(async () => {
     try {
-      const o = await getPaymentsOverviewFn();
+      const o = await getPaymentsOverviewFn({ data: { storeId } });
       setData(o);
       setMargin(String(o.settings.fxMarginPercent));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load payments.");
     }
-  }, []);
+  }, [storeId]);
   useEffect(() => void load(), [load]);
 
   const act = async (id: string, fn: () => Promise<unknown>, done: string) => {

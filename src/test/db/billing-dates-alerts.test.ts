@@ -83,11 +83,11 @@ describe.skipIf(!DB_URL)("billing dates, alerts and PayPal history (real Postgre
     const shopifyAmount = (
       await sql`SELECT amount_text FROM public.billing_accounts WHERE slug = 'shopify-admin-api'`
     )[0]!["amount_text"];
-    expect(shopifyAmount).toBe("$28.75 incl. 15% sales tax ($25.00 excl.), approx. R470.00");
+    expect(shopifyAmount).toBe("R4,800.00 per year (2 licences at R2,400.00 each)");
     expect(by("shopify-admin-api")).toMatchObject({
-      recur_kind: "every_days",
-      recur_n: 30,
-      anchor: "2026-10-30",
+      recur_kind: "yearly",
+      recur_n: null,
+      anchor: "2027-11-30",
     });
     expect(by("payfast-gateway")).toMatchObject({ recur_kind: "monthly", anchor: "2026-10-27" });
     expect(by("godaddy-domain")).toMatchObject({

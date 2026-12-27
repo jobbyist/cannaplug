@@ -1,3 +1,4 @@
+import { resolveStoreScope } from "@/lib/stores.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertRole } from "@/lib/admin-data.server";
 import { sendWithResend, senderFromEnv } from "@/lib/email/sender";
@@ -54,6 +55,19 @@ export async function saveReceiptSettings(userId: string, input: ReceiptSettings
     metadata: { vat_registered: input.vat_registered, default_paper: input.default_paper },
   });
   return loadSettings();
+}
+
+/** Throws unless the sale was made at a store the staff member works at. */
+async function assertSaleInScope(userId: string, saleId: string): Promise<void> {
+  const { data, error } = await supabaseAdmin
+    .from("pos_sales")
+    .select("store_id")
+    .eq("id", saleId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Sale not found.");
+  if (!(await resolveStoreScope(userId, null)).includes(data.store_id))
+    throw new Error("forbidden: no access to this store");
 }
 
 async function buildModel(saleId: string): Promise<ReceiptModel> {
@@ -129,12 +143,14 @@ async function buildModel(saleId: string): Promise<ReceiptModel> {
 /** Budtender+: the receipt for one till sale. */
 export async function getPosReceipt(userId: string, saleId: string) {
   await assertRole(userId, "budtender");
+  await assertSaleInScope(userId, saleId);
   return buildModel(saleId);
 }
 
 /** Budtender+: remembers how much cash the customer handed over, so the receipt can show change. Once per sale. */
 export async function recordCashReceived(userId: string, saleId: string, cashReceived: number) {
   await assertRole(userId, "budtender");
+  await assertSaleInScope(userId, saleId);
   const { error } = await supabaseAdmin
     .from("pos_receipt_meta")
     .upsert(
@@ -148,6 +164,7 @@ export async function recordCashReceived(userId: string, saleId: string, cashRec
 /** Budtender+: the branded PDF as base64 (for download or printing). */
 export async function posReceiptPdf(userId: string, saleId: string, paper: PaperSize) {
   await assertRole(userId, "budtender");
+  await assertSaleInScope(userId, saleId);
   const model = await buildModel(saleId);
   const bytes = await renderReceiptPdf(model, paper);
   return {
@@ -167,6 +184,7 @@ export async function emailPosReceipt(
   fetchFn: typeof fetch = fetch,
 ) {
   await assertRole(userId, "budtender");
+  await assertSaleInScope(userId, saleId);
   const to = email.trim().toLowerCase();
   if (!EMAIL_RE.test(to) || to.length > 254) throw new Error("Enter a valid email address.");
   const apiKey = process.env["RESEND_API_KEY"]?.trim();

@@ -2386,6 +2386,14 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Files:** `lib/notifications/templates.ts`, `routes/privacy-policy.tsx`, tests. **Migration:** `20261227000500_cart_reminder_no_bonus` (mirror `0100`), rollback and rehearsal included.
 - **Rollback:** redeploy the previous build; `supabase/rollbacks/20261227000500_cart_reminder_no_bonus_rollback.sql`.
 
+## 27 Dec 2026 — Sales history split by store, Shopify licences (feat/mvp-store-sales-separation)
+
+- **Purpose:** each store shows only its own sales. Reports, live sales, the till overview, receipt search and re-print, Payments, exports and the daily sales email now follow the chosen store. Staff who work at one store cannot read the other store's sales, even directly from the database. Voids, refunds, in-store payments and EFT decisions check the store too. Admins can still choose either store or all stores.
+- **Shopify billing:** 2 licences at R2,400 each, billed yearly (R4,800), replace the $28.75 every 30 days. Paid 30 November 2026, renews 30 November 2027. Older dollar payments stay in the history.
+- **Migrations:** `20261227001000_store_sales_separation` (mirror `0101`), `20261227002000_billing_shopify_licences` (mirror `0102`); rollbacks and rehearsals included. Both applied to the hosted project on 27 December, as was `20261227000500_cart_reminder_no_bonus`.
+- **Tests:** 1252 unit, 888 real-Postgres (8 new, with a mutation check), both rehearsals, `verify-release.sh`.
+- **Rollback:** redeploy the previous build, then run the two rollback files.
+
 ## 27 Dec 2026 — Admin light and dark mode, link to admin from the shop (feat/mvp-admin-dark-and-link)
 
 - **Purpose:** the new admin look kept light page and tile colours in dark mode, so text was unreadable. Every tab now reads properly in both modes, on laptop and phone, and the top bar has a light/dark switch (same setting as the shop). Signed-in staff get a link to admin on the shop: an icon in the header, "Admin" in the phone menu and "Open admin" on the account page. Customers never see it, and /admin still checks the role on the server.
