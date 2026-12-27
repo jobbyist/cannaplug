@@ -33,7 +33,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { rand } from "@/lib/cart";
 import { VerificationBanner, VerificationPanel } from "@/components/account/VerificationPanel";
 import { dobProblem } from "@/lib/verification-logic";
-import { signupMetadata, signupProblem } from "@/lib/signup-logic";
+import { signupMetadata, signupProblem, storeFromSearch } from "@/lib/signup-logic";
+import { listPublicStoresFn } from "@/lib/stores.functions";
 import { checkReferralCodeFn, checkUsernameFn } from "@/lib/rewards.functions";
 import { referralFromSearch } from "@/lib/rewards-logic";
 import { useUsernameCheck } from "@/components/account/use-username-check";
@@ -80,6 +81,7 @@ function AuthPanel() {
   const [mode, setMode] = useState<"signin" | "signup">(() =>
     typeof window !== "undefined" &&
     (referralFromSearch(window.location.search) ||
+      storeFromSearch(window.location.search) ||
       new URLSearchParams(window.location.search).get("mode") === "signup")
       ? "signup"
       : "signin",
@@ -103,6 +105,27 @@ function AuthPanel() {
   const [referral, setReferral] = useState(() =>
     typeof window !== "undefined" ? referralFromSearch(window.location.search) : "",
   );
+  // Which store they join at: asked once a second store is open; a store's own link (?store=code) fills it in.
+  const [stores, setStores] = useState<{ code: string; name: string; address: string | null }[]>(
+    [],
+  );
+  const [store, setStore] = useState("");
+  useEffect(() => {
+    if (mode !== "signup" || stores.length) return;
+    let alive = true;
+    listPublicStoresFn()
+      .then((list) => {
+        if (!alive) return;
+        setStores(list);
+        const linked = storeFromSearch(window.location.search);
+        if (list.some((s) => s.code === linked)) setStore((cur) => cur || linked);
+      })
+      // Signing up still works without the list; the member then joins at the main store.
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [mode, stores.length]);
   const [username, setUsername] = useState("");
   const usernameCheck = useUsernameCheck(mode === "signup" ? username : "", { email });
   const [referralNote, setReferralNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -159,8 +182,20 @@ function AuthPanel() {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) throw signInError;
       } else {
-        const fields = { firstName, lastName, email, phone, dob, idNumber, referral, username };
-        const issue = signupProblem(fields, dobProblem(dob));
+        const fields = {
+          firstName,
+          lastName,
+          email,
+          phone,
+          dob,
+          idNumber,
+          referral,
+          username,
+          store,
+        };
+        const issue =
+          signupProblem(fields, dobProblem(dob)) ??
+          (stores.length > 1 && !store ? "Choose your store." : null);
         if (issue) throw new Error(issue);
         // A username is optional; when given it must be free. A referral code must be one we know (typos would
         // lose the referral).
@@ -278,6 +313,28 @@ function AuthPanel() {
                   </button>
                 </p>
                 <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+                  {mode === "signup" && stores.length > 1 && (
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="signup-store">Your store</Label>
+                      <select
+                        id="signup-store"
+                        value={store}
+                        onChange={(e) => setStore(e.target.value)}
+                        required
+                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+                      >
+                        <option value="">Choose the store you're joining at</option>
+                        {stores.map((s) => (
+                          <option key={s.code} value={s.code}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[0.7rem] text-muted-foreground">
+                        You can shop at any of our stores with the same account and points.
+                      </p>
+                    </div>
+                  )}
                   {mode === "signup" && (
                     <div className="grid grid-cols-2 gap-3">
                       <div className="grid gap-1.5">
