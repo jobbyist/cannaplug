@@ -2415,3 +2415,8 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **How:** both looks draw the same panels. `shell/look.ts` says which look is on; `shell/kit.tsx` has the shared parts. The classic look was compared before and after on all 23 tabs: unchanged. No server, role, shortcut or address changes. **Migrations:** none.
 - **Tests:** `admin-tabs-redesign.test.tsx`; every tab checked for overflow and text contrast on laptop (1366×768) and phone, light and dark.
 - **Rollback:** staff can switch to the classic view at once; or redeploy the previous build.
+
+## 27 Dec 2026 — Security updates in build tools (fix/dependency-security)
+
+- **Purpose:** four critical notices published for packages used to build and test the site (Vite, seroval, shell-quote, cross-spawn). None ran on the live site: the copy of seroval it uses was already a fixed version. All four are now on fixed versions and the audit shows no critical notices.
+- **Files:** `package.json`, `bun.lock`. **Migrations:** none. **Tests:** `verify-release.sh --quick`. **Owner actions:** none. **Rollback:** redeploy the previous build.
