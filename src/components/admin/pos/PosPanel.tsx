@@ -955,6 +955,8 @@ export function SaleScreen({
                   setDiscountReason("");
                   setCashReceived("");
                   setUnconfirmed(false);
+                  // The next basket is a new sale, even if it happens to hold the same products.
+                  keys.current.reset();
                   focusSearch();
                 }}
               >
@@ -1443,7 +1445,7 @@ export function SaleScreen({
               >
                 <b>This sale was sent, but no answer came back.</b> Check the internet connection,
                 then press Complete sale again without changing the basket. It can only be recorded
-                once.
+                once. Before clearing it, check Sales this session: it may already be there.
               </div>
             )}
             <Button

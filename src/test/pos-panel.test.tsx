@@ -146,6 +146,18 @@ describe("the basket survives leaving the page", () => {
     await waitFor(() => expect(screen.queryByText(/no answer came back/)).toBeNull());
   });
 
+  it("a cleared basket does not lend its key to the next customer's identical sale", async () => {
+    server.completePosSaleFn.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { user, search } = await ready();
+    await press(user, search);
+    await screen.findByText(/no answer came back/);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await press(user, search);
+    await waitFor(() => expect(server.completePosSaleFn).toHaveBeenCalledTimes(2));
+    const [first, second] = server.completePosSaleFn.mock.calls.map((c) => c[0].data.key);
+    expect(second).not.toBe(first);
+  });
+
   it("a sale the server refused is not marked as unconfirmed", async () => {
     server.completePosSaleFn.mockRejectedValueOnce(new Error("Not enough stock"));
     const { user, search } = await ready();
