@@ -1,3 +1,5 @@
+import { PanelHead } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +40,7 @@ const PREVIEW_SALE = {
 
 /** /admin → Settings → Receipts. Managers edit what prints on every receipt, including the VAT switch. */
 export function ReceiptSettingsPanel() {
+  const isNew = useNewLook();
   const [form, setForm] = useState<ReceiptSettings | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,7 +85,8 @@ export function ReceiptSettingsPanel() {
   return (
     <div>
       <h1 className="font-display text-xl font-extrabold uppercase">Settings · Receipts</h1>
-      <p className="mb-4 text-xs text-muted-foreground">
+      <PanelHead line="What prints on receipts, daily purchase limits and Ask The Plug" />
+      <p className={isNew ? "hidden" : "mb-4 text-xs text-muted-foreground"}>
         What prints on every till receipt. Managers only.
       </p>
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_auto]">

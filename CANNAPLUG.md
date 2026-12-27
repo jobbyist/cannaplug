@@ -2407,3 +2407,11 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Files:** `pos/PosPanel.tsx`, `lib/pos-data.server.ts`, `lib/receipts/*`, tests. **Migrations:** none.
 - **Owner actions:** add Mamelodi's phone number on the Stores tab; until then its receipts show the shop's main number.
 - **Rollback:** redeploy the previous build.
+
+## 27 Dec 2026 — Redesigned admin tabs (feat/mvp-admin-tabs-redesign)
+
+- **Purpose:** the approved Yoco-style design (boards 6 to 19) inside every tab of the new admin look: one heading with the line that matters and the main action, key numbers in one strip, lists that open details beside them (above them on a phone), status as a coloured dot plus words, rare actions behind a menu, sentence-case buttons with 44 px targets on phones, light and dark.
+- **Rebuilt:** Point of sale (product tiles, "Basket and pay" bar on phones), Online orders and Collections, Payments, Products, Inventory, Customers, ID checks, Loyalty, Reports, Billing, Staff. Demo till, Waivers, Clinical docs, Email, Newsroom, Audit log, Stores, Notifications and Settings follow the same headings, lists and buttons.
+- **How:** both looks draw the same panels. `shell/look.ts` says which look is on; `shell/kit.tsx` has the shared parts. The classic look was compared before and after on all 23 tabs: unchanged. No server, role, shortcut or address changes. **Migrations:** none.
+- **Tests:** `admin-tabs-redesign.test.tsx`; every tab checked for overflow and text contrast on laptop (1366×768) and phone, light and dark.
+- **Rollback:** staff can switch to the classic view at once; or redeploy the previous build.

@@ -1,3 +1,4 @@
+import { PanelHead } from "@/components/admin/shell/kit";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ export function StoresPanel() {
   return (
     <div className="space-y-8">
       <h1 className="font-display text-xl font-extrabold uppercase">Stores</h1>
+      <PanelHead line="Addresses, opening hours, who works where and each store's own prices" />
       {msg && (
         <p role="status" className="text-xs text-primary">
           {msg}

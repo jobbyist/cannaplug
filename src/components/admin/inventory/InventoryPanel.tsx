@@ -19,6 +19,8 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { PanelHead, Pill, StatStrip, type Tone } from "@/components/admin/shell/kit";
+import { CARD, useNewLook } from "@/components/admin/shell/look";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +77,13 @@ const STATUS_STYLE: Record<StockStatus, string> = {
   low: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   ok: "border-primary/30 bg-primary/10 text-primary",
   untracked: "border-border bg-muted text-muted-foreground",
+};
+
+const STATUS_TONE: Record<StockStatus, Tone> = {
+  out: "red",
+  low: "amber",
+  ok: "green",
+  untracked: "grey",
 };
 
 type DialogState =
@@ -217,94 +226,170 @@ export function InventoryPanel({
     URL.revokeObjectURL(a.href);
   };
   const close = (o: boolean) => !o && setDialog(null);
+  const isNew = useNewLook();
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-extrabold uppercase">Inventory</h1>
-          <p className="text-sm text-muted-foreground">
-            Available = on hand minus stock held for unpaid online orders.
-            {canManage
-              ? " Use Add and Remove on any row, Receive delivery for new stock, and Stock take to count."
-              : " Managers can change stock; you can count during a stock take."}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
-          </Button>
-          <Button variant="outline" size="sm" onClick={downloadCsv} disabled={!visible.length}>
-            <Download size={14} /> Stock sheet
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "take" })}>
-            <ClipboardList size={14} /> Stock take
-          </Button>
-          {canManage && (
-            <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "bulk" })}>
-              <Upload size={14} /> Bulk stock take (CSV)
+      {isNew ? (
+        <>
+          <PanelHead line="What can be sold now: on hand minus stock held for unpaid orders">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10"
+              onClick={() => setDialog({ kind: "take" })}
+            >
+              <ClipboardList size={14} /> Stock take
             </Button>
-          )}
-          {canManage && (
-            <Button size="sm" onClick={() => setDialog({ kind: "delivery" })}>
-              <PackagePlus size={14} /> Receive delivery
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 @5xl:grid-cols-6">
-        <StatCard
-          label="Products"
-          value={summary.products}
-          hint={`${formatQty(summary.units)} on hand · ${formatQty(summary.held)} held`}
-          icon={PackageOpen}
-          active={filters.status === "all" && !filtered}
-          onClick={() => setFilters(DEFAULT_FILTERS)}
-        />
-        <StatCard
-          label="Low stock"
-          value={summary.low}
-          icon={AlertTriangle}
-          tone="warn"
-          active={filters.status === "low"}
-          onClick={() => toggleStatus("low")}
-        />
-        <StatCard
-          label="Out of stock"
-          value={summary.out}
-          icon={X}
-          tone="danger"
-          active={filters.status === "out"}
-          onClick={() => toggleStatus("out")}
-        />
-        <StatCard
-          label="Expiring ≤30 days"
-          value={summary.expiring}
-          icon={CalendarClock}
-          tone="warn"
-          active={filters.status === "expiring"}
-          onClick={() => toggleStatus("expiring")}
-        />
-        <StatCard
-          label="Expired stock"
-          value={summary.expired}
-          hint="Not sellable; adjust out"
-          icon={CalendarClock}
-          tone="danger"
-          active={filters.status === "expired"}
-          onClick={() => toggleStatus("expired")}
-        />
-        {summary.value != null ? (
-          <StatCard
-            label="Stock at cost"
-            value={rand(Math.round(summary.value))}
-            icon={PackageOpen}
+            {canManage && (
+              <Button size="sm" className="h-10" onClick={() => setDialog({ kind: "delivery" })}>
+                <PackagePlus size={14} /> Receive delivery
+              </Button>
+            )}
+          </PanelHead>
+          <StatStrip
+            label="Stock at a glance"
+            items={[
+              {
+                label: "Products",
+                value: summary.products,
+                hint: `${formatQty(summary.units)} on hand, ${formatQty(summary.held)} held`,
+                active: filters.status === "all" && !filtered,
+                onClick: () => setFilters(DEFAULT_FILTERS),
+              },
+              {
+                label: "Out of stock",
+                value: summary.out,
+                hint: "cannot be sold",
+                tone: summary.out ? "red" : "grey",
+                active: filters.status === "out",
+                onClick: () => toggleStatus("out"),
+              },
+              {
+                label: "Running low",
+                value: summary.low,
+                hint: "at or below alert",
+                tone: summary.low ? "amber" : "grey",
+                active: filters.status === "low",
+                onClick: () => toggleStatus("low"),
+              },
+              {
+                label: "Expiring in 30 days",
+                value: summary.expiring,
+                hint: "sell these first",
+                tone: summary.expiring ? "amber" : "grey",
+                active: filters.status === "expiring",
+                onClick: () => toggleStatus("expiring"),
+              },
+              {
+                label: "Expired",
+                value: summary.expired,
+                hint: "adjust out",
+                tone: summary.expired ? "red" : "grey",
+                active: filters.status === "expired",
+                onClick: () => toggleStatus("expired"),
+              },
+              ...(summary.value != null
+                ? [
+                    {
+                      label: "Stock at cost",
+                      value: rand(Math.round(summary.value)),
+                      hint: "managers only",
+                    },
+                  ]
+                : []),
+            ]}
           />
-        ) : (
-          <StatCard label="Categories" value={categories.length} icon={PackageOpen} />
-        )}
-      </div>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-xl font-extrabold uppercase">Inventory</h1>
+              <p className="text-sm text-muted-foreground">
+                Available = on hand minus stock held for unpaid online orders.
+                {canManage
+                  ? " Use Add and Remove on any row, Receive delivery for new stock, and Stock take to count."
+                  : " Managers can change stock; you can count during a stock take."}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+                <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+              </Button>
+              <Button variant="outline" size="sm" onClick={downloadCsv} disabled={!visible.length}>
+                <Download size={14} /> Stock sheet
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "take" })}>
+                <ClipboardList size={14} /> Stock take
+              </Button>
+              {canManage && (
+                <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "bulk" })}>
+                  <Upload size={14} /> Bulk stock take (CSV)
+                </Button>
+              )}
+              {canManage && (
+                <Button size="sm" onClick={() => setDialog({ kind: "delivery" })}>
+                  <PackagePlus size={14} /> Receive delivery
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 @5xl:grid-cols-6">
+            <StatCard
+              label="Products"
+              value={summary.products}
+              hint={`${formatQty(summary.units)} on hand · ${formatQty(summary.held)} held`}
+              icon={PackageOpen}
+              active={filters.status === "all" && !filtered}
+              onClick={() => setFilters(DEFAULT_FILTERS)}
+            />
+            <StatCard
+              label="Low stock"
+              value={summary.low}
+              icon={AlertTriangle}
+              tone="warn"
+              active={filters.status === "low"}
+              onClick={() => toggleStatus("low")}
+            />
+            <StatCard
+              label="Out of stock"
+              value={summary.out}
+              icon={X}
+              tone="danger"
+              active={filters.status === "out"}
+              onClick={() => toggleStatus("out")}
+            />
+            <StatCard
+              label="Expiring ≤30 days"
+              value={summary.expiring}
+              icon={CalendarClock}
+              tone="warn"
+              active={filters.status === "expiring"}
+              onClick={() => toggleStatus("expiring")}
+            />
+            <StatCard
+              label="Expired stock"
+              value={summary.expired}
+              hint="Not sellable; adjust out"
+              icon={CalendarClock}
+              tone="danger"
+              active={filters.status === "expired"}
+              onClick={() => toggleStatus("expired")}
+            />
+            {summary.value != null ? (
+              <StatCard
+                label="Stock at cost"
+                value={rand(Math.round(summary.value))}
+                icon={PackageOpen}
+              />
+            ) : (
+              <StatCard label="Categories" value={categories.length} icon={PackageOpen} />
+            )}
+          </div>
+        </>
+      )}
 
       <div className="grid gap-2 rounded-xl border border-border bg-card p-3 @3xl:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] @3xl:items-end">
         <div className="relative">
@@ -372,6 +457,21 @@ export function InventoryPanel({
             Show inactive
           </Label>
         </div>
+        {isNew && (
+          <div className="flex flex-wrap gap-2 @3xl:col-span-full">
+            <Button variant="outline" size="sm" onClick={downloadCsv} disabled={!visible.length}>
+              <Download size={14} /> Stock sheet
+            </Button>
+            {canManage && (
+              <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "bulk" })}>
+                <Upload size={14} /> Count from CSV
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+            </Button>
+          </div>
+        )}
       </div>
 
       {notice && (
@@ -409,13 +509,21 @@ export function InventoryPanel({
         </span>
       </div>
 
-      <ul className="grid gap-2" aria-label="Inventory">
+      <ul
+        className={isNew ? `${CARD} divide-y divide-border overflow-hidden` : "grid gap-2"}
+        aria-label="Inventory"
+        hidden={isNew && visible.length === 0}
+      >
         {visible.slice(0, limit).map((r) => {
           const status = stockStatus(r);
           return (
             <li
               key={r.product_id}
-              className="grid gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center"
+              className={
+                isNew
+                  ? "grid gap-3 px-4 py-3 @2xl:grid-cols-[minmax(0,1fr)_13rem_auto] @2xl:items-center"
+                  : "grid gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center"
+              }
             >
               <div className="flex min-w-0 items-center gap-3">
                 {r.image_url ? (
@@ -435,9 +543,13 @@ export function InventoryPanel({
                     {[r.sku, r.category, r.brand].filter(Boolean).join(" · ")}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    <Badge variant="outline" className={STATUS_STYLE[status]}>
-                      {STATUS_LABEL[status]}
-                    </Badge>
+                    {isNew ? (
+                      <Pill tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Pill>
+                    ) : (
+                      <Badge variant="outline" className={STATUS_STYLE[status]}>
+                        {STATUS_LABEL[status]}
+                      </Badge>
+                    )}
                     {!r.is_active && <Badge variant="outline">Inactive</Badge>}
                     {!r.sell_online && <Badge variant="outline">In store only</Badge>}
                     {r.regular_price_rand != null && (
@@ -479,8 +591,8 @@ export function InventoryPanel({
                   <>
                     <Button
                       size="sm"
-                      variant="outline"
-                      className="h-10 sm:h-9"
+                      variant={isNew ? "secondary" : "outline"}
+                      className="h-10 flex-1 @2xl:flex-none sm:h-9"
                       aria-label={`Add stock for ${r.name}`}
                       onClick={() => setDialog({ kind: "quick", mode: "add", row: r })}
                     >
@@ -489,7 +601,7 @@ export function InventoryPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-10 sm:h-9"
+                      className="h-10 flex-1 @2xl:flex-none sm:h-9"
                       aria-label={`Remove stock for ${r.name}`}
                       onClick={() => setDialog({ kind: "quick", mode: "remove", row: r })}
                     >

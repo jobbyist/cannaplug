@@ -1,3 +1,5 @@
+import { PanelHead } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -66,6 +68,7 @@ const err = (e: unknown, fallback: string) => (e instanceof Error ? e.message : 
 
 /** Admin → Promotions: write, test and send marketing emails, and see how every email is doing. */
 export function EmailCampaignsPanel() {
+  const isNew = useNewLook();
   const [listing, setListing] = useState<Listing | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [editing, setEditing] = useState<{ id: string | null; form: Form } | null>(null);
@@ -171,22 +174,40 @@ export function EmailCampaignsPanel() {
 
   return (
     <div className="grid gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-extrabold uppercase">Email &amp; promotions</h1>
-          <p className="text-xs text-muted-foreground">
-            Sent as <b>Cannaplug Support &lt;admin@cannaplug012.co.za&gt;</b>; replies go to
-            admin@cannaplug012.co.za. Campaigns go only to people who chose to receive news and
-            offers ({subscribers} subscriber{subscribers === 1 ? "" : "s"}), each with a one-click
-            unsubscribe link.
-          </p>
+      {isNew ? (
+        <PanelHead
+          line={`Campaigns go only to people who asked for news: ${subscribers} subscriber${subscribers === 1 ? "" : "s"}`}
+        >
+          {!editing && (
+            <Button
+              size="sm"
+              className="h-10"
+              onClick={() => (setMsg(null), setEditing({ id: null, form: BLANK }))}
+            >
+              <Mail size={15} /> New campaign
+            </Button>
+          )}
+        </PanelHead>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-xl font-extrabold uppercase">
+              Email &amp; promotions
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Sent as <b>Cannaplug Support &lt;admin@cannaplug012.co.za&gt;</b>; replies go to
+              admin@cannaplug012.co.za. Campaigns go only to people who chose to receive news and
+              offers ({subscribers} subscriber{subscribers === 1 ? "" : "s"}), each with a one-click
+              unsubscribe link.
+            </p>
+          </div>
+          {!editing && (
+            <Button onClick={() => (setMsg(null), setEditing({ id: null, form: BLANK }))}>
+              <Mail size={15} /> New campaign
+            </Button>
+          )}
         </div>
-        {!editing && (
-          <Button onClick={() => (setMsg(null), setEditing({ id: null, form: BLANK }))}>
-            <Mail size={15} /> New campaign
-          </Button>
-        )}
-      </div>
+      )}
 
       {msg && (
         <p

@@ -1,3 +1,5 @@
+import { PanelHead } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ const when = (iso: string) =>
 
 /** Manager-only, read-only. The log itself is append-only in the database. */
 export function AuditPanel({ storeId = null }: { storeId?: string | null }) {
+  const isNew = useNewLook();
   const [rows, setRows] = useState<Rows | null>(null);
   const [group, setGroup] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +48,8 @@ export function AuditPanel({ storeId = null }: { storeId?: string | null }) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-xl font-extrabold uppercase">Audit log</h1>
-      <p className="text-xs text-muted-foreground">
+      <PanelHead line="Every staff and till action, with who did it. Entries cannot be edited or deleted." />
+      <p className={isNew ? "hidden" : "text-xs text-muted-foreground"}>
         Every staff and till action is recorded with who did it. Entries cannot be edited or
         deleted.
       </p>

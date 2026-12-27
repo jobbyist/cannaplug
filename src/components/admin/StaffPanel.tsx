@@ -1,3 +1,5 @@
+import { Initials, PanelHead, Pill } from "@/components/admin/shell/kit";
+import { CARD, useNewLook } from "@/components/admin/shell/look";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, UserMinus, UserPlus } from "lucide-react";
@@ -32,6 +34,8 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
   const [remove, setRemove] = useState<StaffMember | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const isNew = useNewLook();
+  const [adding, setAdding] = useState(false);
   const keys = useRef(new Map<string, string>());
   const offered = assignableRoles(role);
 
@@ -84,7 +88,23 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
   return (
     <div className="grid gap-5">
       <h1 className="font-display text-xl font-extrabold uppercase">Staff</h1>
-      <p className="text-xs text-muted-foreground">
+      <PanelHead
+        line={
+          staff.data
+            ? `${staff.data.length} ${staff.data.length === 1 ? "person" : "people"} can sign in to the admin`
+            : "Loading…"
+        }
+      >
+        <Button
+          size="sm"
+          className="h-10"
+          aria-expanded={adding}
+          onClick={() => setAdding((v) => !v)}
+        >
+          <UserPlus size={14} /> {adding ? "Close" : "Add staff member"}
+        </Button>
+      </PanelHead>
+      <p className={isNew ? "hidden" : "text-xs text-muted-foreground"}>
         {role === "admin"
           ? "Add staff, change roles between budtender and manager, or remove staff access. Admin roles are managed by the owner."
           : "Add budtenders, or remove a budtender's staff access. Only an admin can assign or change manager roles."}
@@ -100,7 +120,7 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
         </p>
       )}
 
-      <section className="rounded-xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-5" hidden={isNew && !adding}>
         <h2 className="mb-3 font-display text-sm font-bold uppercase">Add or find a team member</h2>
         <form
           className="flex flex-wrap items-end gap-2"
@@ -202,8 +222,11 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
         )}
       </section>
 
-      <section className="rounded-xl border border-border bg-card p-5">
-        <h2 className="mb-3 font-display text-sm font-bold uppercase">Team</h2>
+      <section
+        className={isNew ? `${CARD} px-4 py-1` : "rounded-xl border border-border bg-card p-5"}
+        aria-label="Team"
+      >
+        {!isNew && <h2 className="mb-3 font-display text-sm font-bold uppercase">Team</h2>}
         {staff.isLoading ? (
           <p className="text-xs text-muted-foreground">Loading…</p>
         ) : staff.isError ? (
@@ -219,7 +242,8 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
                   key={m.user_id}
                   className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
                 >
-                  <div className="min-w-0">
+                  {isNew && <Initials name={displayName(m)} />}
+                  <div className={isNew ? "min-w-0 flex-1 text-sm" : "min-w-0"}>
                     <p className="font-semibold">
                       {displayName(m)}
                       {m.user_id === myId && (
@@ -264,10 +288,17 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
                             </option>
                           ))}
                         </select>
-                        <Button size="sm" variant="outline" onClick={() => setRemove(m)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={isNew ? "text-destructive" : ""}
+                          onClick={() => setRemove(m)}
+                        >
                           <UserMinus size={13} /> Remove access
                         </Button>
                       </>
+                    ) : isNew ? (
+                      <Pill tone={m.role === "admin" ? "gold" : "grey"}>{ROLE_LABEL[m.role]}</Pill>
                     ) : (
                       <span className="rounded-full bg-muted px-3 py-1 font-semibold">
                         {ROLE_LABEL[m.role]}
@@ -280,6 +311,30 @@ export function StaffPanel({ role, myId }: { role: StaffRole | null; myId: strin
           </ul>
         )}
       </section>
+
+      {isNew && (
+        <section className={`${CARD} p-5`}>
+          <h2 className="mb-1 font-semibold">What each role can do</h2>
+          <dl className="divide-y divide-border text-sm">
+            {(
+              [
+                ["Budtender", "Sell, pack orders, look up members"],
+                ["Manager", "Plus stock, refunds, payments, reports"],
+                ["Admin", "Plus stores, manager roles and deleting accounts"],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="flex flex-wrap justify-between gap-x-4 py-2.5">
+                <dt className="font-semibold">{k}</dt>
+                <dd className="text-muted-foreground">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Admin roles are managed by the owner. Choose which store each person works at on the
+            Stores tab.
+          </p>
+        </section>
+      )}
 
       <AlertDialog open={!!remove} onOpenChange={(v) => !v && setRemove(null)}>
         <AlertDialogContent>

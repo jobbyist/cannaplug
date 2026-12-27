@@ -465,6 +465,7 @@ function AdminPage() {
           onSelect={async (id) =>
             setSelectedOrder(await getAdminOrderFn({ data: { orderId: id } }))
           }
+          onClose={() => setSelectedOrder(null)}
           onTransition={async (orderId, toStatus) => {
             await transitionAdminOrderFn({ data: { orderId, toStatus } });
             await refreshAndShare("orders");
@@ -491,6 +492,7 @@ function AdminPage() {
           onSelect={async (id) =>
             setSelectedOrder(await getAdminOrderFn({ data: { orderId: id } }))
           }
+          onClose={() => setSelectedOrder(null)}
           onTransition={async (orderId, toStatus) => {
             await transitionAdminOrderFn({ data: { orderId, toStatus } });
             await refreshAndShare("orders");
@@ -549,6 +551,7 @@ function AdminPage() {
       {tab === "clinical" && <ClinicalDocsPanel />}
       {tab === "customers" && (
         <CustomersPanel
+          onOpenLoyalty={() => goTab("loyalty")}
           focusLabel={focus?.kind === "customer" ? focus.label : null}
           onClearFocus={() => setFocus(null)}
           canEditUsername={atLeast(role, "manager")}
