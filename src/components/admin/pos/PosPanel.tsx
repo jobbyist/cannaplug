@@ -37,6 +37,13 @@ import {
   voidPosSaleFn,
 } from "@/lib/pos.functions";
 import { StockControl } from "./StockControl";
+import {
+  forgetBasket,
+  forgetOldBaskets,
+  loadBasket,
+  lostOnTheWay,
+  saveBasket,
+} from "./basket-store";
 import { ReceiptActions } from "@/components/admin/receipts/ReceiptActions";
 import { DabWaiverDialog, type SignedWaiver } from "@/components/admin/waiver/DabWaiverDialog";
 import { IncidentDialog } from "@/components/admin/waiver/IncidentDialog";
@@ -118,6 +125,7 @@ export function PosPanel() {
   // Another admin tab sold, refunded or received stock, or changed a price: reload the catalogue quietly.
   // The basket on this screen is kept (it is re-checked against the new stock and prices).
   useAdminTabSync(["stock", "products"], () => void refresh());
+  useEffect(() => forgetOldBaskets(), []);
   const changed = useCallback(async () => {
     await refresh();
     notifyAdminTabs("stock");
@@ -181,7 +189,12 @@ export function PosPanel() {
         <OpenTill data={data} onChanged={changed} />
       ) : (
         <>
-          <SaleScreen data={data} session={data.mySession} onChanged={changed} />
+          <SaleScreen
+            key={data.mySession.id}
+            data={data}
+            session={data.mySession}
+            onChanged={changed}
+          />
           <div id="pos-sales" className="scroll-mt-24">
             <RecentSales data={data} session={data.mySession} onChanged={changed} />
           </div>
@@ -280,10 +293,7 @@ export function OpenTill({
       </p>
       {free.length === 0 && (
         <p className="mb-3 text-xs text-muted-foreground">
-          No free drawers.{" "}
-          {data.isManager
-            ? "Add one below."
-            : "Ask a manager to add a drawer or close an open session."}
+          No free tills. {demoOpen ? "Close the open one first." : "Add one below."}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -304,6 +314,7 @@ export function OpenTill({
               <option key={d.id} value={d.id}>
                 {d.name}
                 {d.location ? ` · ${d.location}` : ""}
+                {d.store_name ? ` · ${d.store_name}` : ""}
               </option>
             ))}
           </select>
@@ -326,9 +337,9 @@ export function OpenTill({
       <Button className="mt-4" onClick={() => void open()} disabled={busy || !drawerId}>
         Open till
       </Button>
-      {data.isManager && !demoOpen && (
+      {!demoOpen && (
         <div className="mt-6 border-t border-border pt-4">
-          <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Add a drawer</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Add a till</p>
           <div className="flex gap-2">
             <Input
               placeholder="e.g. Front counter"
@@ -449,23 +460,53 @@ export function SaleScreen({
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
-  const [lines, setLines] = useState<CartLine[]>([]);
-  const [tenders, setTenders] = useState<TenderRow[]>([]);
-  const [customer, setCustomer] = useState<PickedCustomer | null>(null);
+  // A sale being rung up survives a tab switch or a reload (never on the practice till).
+  const [saved] = useState(() => (demo ? null : loadBasket(session.id)));
+  const [lines, setLines] = useState<CartLine[]>(saved?.lines ?? []);
+  const [tenders, setTenders] = useState<TenderRow[]>(saved?.tenders ?? []);
+  const [customer, setCustomer] = useState<PickedCustomer | null>(saved?.customer ?? null);
   // A signed dab waiver for this sale (one waiver covers one person, one sale, the day it was signed).
-  const [waiver, setWaiver] = useState<SignedWaiver | null>(null);
+  const [waiver, setWaiver] = useState<SignedWaiver | null>(saved?.waiver ?? null);
   const [waiverOpen, setWaiverOpen] = useState(false);
   const [incidentOpen, setIncidentOpen] = useState(false);
   // The attached member's points and the rewards on offer (loaded from the database, read-only).
   const [memberRewards, setMemberRewards] = useState<PosCustomerRewards | null>(null);
-  const [orderDiscount, setOrderDiscount] = useState<DiscountInput | undefined>();
-  const [discountReason, setDiscountReason] = useState("");
-  const [cashReceived, setCashReceived] = useState("");
+  const [orderDiscount, setOrderDiscount] = useState<DiscountInput | undefined>(
+    saved?.orderDiscount,
+  );
+  const [discountReason, setDiscountReason] = useState(saved?.discountReason ?? "");
+  const [cashReceived, setCashReceived] = useState(saved?.cashReceived ?? "");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const keys = useRef(createKeyStore());
+  const keys = useRef(createKeyStore(undefined, saved?.attempt ?? null));
+  // A sale was sent but no answer came back: the basket is held exactly as sent until it is tried again.
+  const [unconfirmed, setUnconfirmed] = useState(saved?.unconfirmed ?? false);
+  const sending = useRef(false);
+  // While it is unanswered nothing in the basket can change: a changed basket would count as another sale.
+  const lockClass = unconfirmed ? "opacity-60" : "";
+  const completeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (unconfirmed && !busy) completeRef.current?.focus();
+  }, [unconfirmed, busy]);
+  const basket = {
+    lines,
+    tenders,
+    customer,
+    waiver,
+    orderDiscount,
+    discountReason,
+    cashReceived,
+  };
+  const remember = (sent: boolean) => {
+    if (!demo)
+      saveBasket(session.id, { ...basket, attempt: keys.current.current(), unconfirmed: sent });
+  };
+  useEffect(() => {
+    remember(unconfirmed || sending.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- save whenever anything in the basket changes
+  }, [lines, tenders, customer, waiver, orderDiscount, discountReason, cashReceived, unconfirmed]);
 
   const isNew = useNewLook();
   const basketRef = useRef<HTMLDivElement>(null);
@@ -488,6 +529,8 @@ export function SaleScreen({
 
   // Keep the cart consistent with refreshed availability (display only; the server re-checks).
   useEffect(() => {
+    // An unconfirmed sale must go out again unchanged, or it would count as a new one.
+    if (unconfirmed) return;
     setLines((cur) =>
       cur.flatMap((l) => {
         // A custom item is not in the catalogue: it stays as typed.
@@ -504,10 +547,14 @@ export function SaleScreen({
           : [];
       }),
     );
-  }, [data.catalog]);
+  }, [data.catalog, unconfirmed]);
 
+  const rewardsFor = useRef(saved?.customer?.id ?? null);
   useEffect(() => {
-    setLines((cur) => (cur.some((l) => l.reward) ? cur.map(({ reward: _r, ...l }) => l) : cur));
+    // Rewards belong to one member: another member (or none) takes them off. A restored basket keeps its own.
+    if (rewardsFor.current !== (customer?.id ?? null))
+      setLines((cur) => (cur.some((l) => l.reward) ? cur.map(({ reward: _r, ...l }) => l) : cur));
+    rewardsFor.current = customer?.id ?? null;
     setMemberRewards(null);
     if (!customer) return;
     let alive = true;
@@ -595,7 +642,7 @@ export function SaleScreen({
   };
 
   const quickTender = (method: TenderMethod) => {
-    if (totalCents <= 0) return;
+    if (totalCents <= 0 || unconfirmed) return;
     const remaining = status.remainingCents || totalCents;
     setTenders((cur) =>
       (cur.length === 1 && cur[0]!.amount === "" ? [] : cur).concat({
@@ -629,6 +676,9 @@ export function SaleScreen({
     const key = keys.current.keyFor(
       salesSignature({ s: session.id, items, sendTenders, cid, od, reason, w: waiver?.id ?? null }),
     );
+    // Remembered before it is sent, so a reload halfway still knows this exact attempt.
+    sending.current = true;
+    remember(true);
     try {
       if (demo) {
         // Practice sale: worked out here, never sent anywhere.
@@ -668,6 +718,10 @@ export function SaleScreen({
           key,
         },
       });
+      // Sold: forget it here and now, even if this screen was left while the sale was going through.
+      sending.current = false;
+      if (loadBasket(session.id)?.attempt?.key === key) forgetBasket(session.id);
+      setUnconfirmed(false);
       setWaiver(null);
       const received = parseCents(cashReceived);
       setReceipt({ ...res, cashReceivedCents: received } as Receipt);
@@ -689,9 +743,14 @@ export function SaleScreen({
       const m = errMsg(e);
       // A waiver the database refused (used already, wrong day) cannot be reused: ask for a new one.
       if (/waiver/i.test(m)) setWaiver(null);
-      setError(m);
+      const lost = !demo && lostOnTheWay(e);
+      sending.current = false;
+      setUnconfirmed(lost);
+      if (!lost) remember(false);
+      setError(lost ? null : m);
     } finally {
       inFlight.current = false;
+      sending.current = false;
       setBusy(false);
     }
   };
@@ -702,7 +761,7 @@ export function SaleScreen({
       onKeyDown={onPanelKey}
     >
       {/* Search + results */}
-      <div className={cardClass}>
+      <div className={`${cardClass} ${lockClass}`} inert={unconfirmed}>
         <div className="relative mb-3">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -900,6 +959,10 @@ export function SaleScreen({
                   setTenders([]);
                   setOrderDiscount(undefined);
                   setDiscountReason("");
+                  setCashReceived("");
+                  setUnconfirmed(false);
+                  // The next basket is a new sale, even if it happens to hold the same products.
+                  keys.current.reset();
                   focusSearch();
                 }}
               >
@@ -912,7 +975,7 @@ export function SaleScreen({
               Search and press Enter to add products.
             </p>
           ) : (
-            <ul className="grid gap-2">
+            <ul className={`grid gap-2 ${lockClass}`} inert={unconfirmed}>
               {lines.map((l) => (
                 <li key={l.product.id} className="rounded-lg border border-border p-3">
                   <div className="flex items-start justify-between gap-2">
@@ -1083,7 +1146,10 @@ export function SaleScreen({
           )}
 
           {lines.length > 0 && (
-            <div className="mt-4 grid gap-2 border-t border-border pt-3 text-sm">
+            <div
+              className={`mt-4 grid gap-2 border-t border-border pt-3 text-sm ${lockClass}`}
+              inert={unconfirmed}
+            >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase text-muted-foreground">
                   Discount whole order
@@ -1165,156 +1231,162 @@ export function SaleScreen({
         {lines.length > 0 && (
           <div className={cardClass}>
             <h2 className={`mb-3 ${headingClass}`}>Payment</h2>
-            <div className="mb-3 grid gap-1.5 text-xs font-semibold">
-              <span>Customer (earns loyalty points, optional)</span>
-              <CustomerPicker value={customer} onChange={setCustomer} />
-              {customer && memberRewards && (
+            <div className={lockClass} inert={unconfirmed}>
+              <div className="mb-3 grid gap-1.5 text-xs font-semibold">
+                <span>Customer (earns loyalty points, optional)</span>
+                <CustomerPicker value={customer} onChange={setCustomer} />
+                {customer && memberRewards && (
+                  <p
+                    data-testid="member-points"
+                    className="text-[0.7rem] font-normal text-muted-foreground"
+                  >
+                    {customer.name} has <b>{memberRewards.points}</b> loyalty point
+                    {memberRewards.points === 1 ? "" : "s"}
+                    {memberRewards.rewards.length
+                      ? ` · rewards from ${Math.min(...memberRewards.rewards.map((r) => r.points_cost))} points`
+                      : ""}
+                    . Earns 1 point per R50.
+                  </p>
+                )}
+              </div>
+
+              {totalCents === 0 ? (
                 <p
-                  data-testid="member-points"
-                  className="text-[0.7rem] font-normal text-muted-foreground"
+                  role="status"
+                  className="mb-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs"
                 >
-                  {customer.name} has <b>{memberRewards.points}</b> loyalty point
-                  {memberRewards.points === 1 ? "" : "s"}
-                  {memberRewards.rewards.length
-                    ? ` · rewards from ${Math.min(...memberRewards.rewards.map((r) => r.points_cost))} points`
-                    : ""}
-                  . Earns 1 point per R50.
+                  This sale is free (100% discount), so there is nothing to pay. Complete it to
+                  record the stock going out and the discount reason.
                 </p>
+              ) : (
+                <>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => quickTender("cash")}
+                    >
+                      <Banknote size={14} className="mr-1" /> Exact cash
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => quickTender("card")}
+                    >
+                      <CreditCard size={14} className="mr-1" /> Exact card
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setTenders((cur) => [
+                          ...cur,
+                          {
+                            rowId: uidRow(),
+                            method: "cash",
+                            amount: status.remainingCents
+                              ? centsToAmount(status.remainingCents)
+                              : "",
+                            reference: "",
+                          },
+                        ])
+                      }
+                    >
+                      <Plus size={14} className="mr-1" /> Split tender
+                    </Button>
+                  </div>
+
+                  <ul className="grid gap-2">
+                    {tenders.map((t) => {
+                      const needsRef = TENDER_METHODS.find(
+                        (m) => m.id === t.method,
+                      )!.needsReference;
+                      const update = (patch: Partial<TenderRow>) =>
+                        setTenders((cur) =>
+                          cur.map((r) => (r.rowId === t.rowId ? { ...r, ...patch } : r)),
+                        );
+                      return (
+                        <li
+                          key={t.rowId}
+                          className="grid grid-cols-[92px_1fr_auto] items-center gap-2"
+                        >
+                          <select
+                            aria-label="Tender method"
+                            className={selectClass}
+                            value={t.method}
+                            onChange={(e) =>
+                              update({ method: e.target.value as TenderMethod, reference: "" })
+                            }
+                          >
+                            {TENDER_METHODS.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Input
+                            aria-label="Tender amount"
+                            inputMode="decimal"
+                            placeholder="0.00"
+                            value={t.amount}
+                            onChange={(e) => update({ amount: e.target.value })}
+                            className="h-9"
+                          />
+                          <button
+                            type="button"
+                            aria-label="Remove tender"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() =>
+                              setTenders((cur) => cur.filter((r) => r.rowId !== t.rowId))
+                            }
+                          >
+                            <X size={15} />
+                          </button>
+                          {needsRef && (
+                            <Input
+                              aria-label={`${t.method} reference`}
+                              className="col-span-3 h-9"
+                              placeholder={
+                                t.method === "card"
+                                  ? "Card slip / RRN reference"
+                                  : t.method === "eft"
+                                    ? "EFT proof / bank reference"
+                                    : "PayPal transaction ID"
+                              }
+                              value={t.reference}
+                              onChange={(e) => update({ reference: e.target.value })}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {cashTender > 0 && (
+                    <label className="mt-3 grid gap-1.5 text-xs font-semibold">
+                      Cash received (for change)
+                      <Input
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={cashReceived}
+                        onChange={(e) => setCashReceived(e.target.value)}
+                        className="h-9"
+                      />
+                      {parseCents(cashReceived) !== null &&
+                        parseCents(cashReceived)! >= cashTender && (
+                          <span className="text-sm font-bold text-primary">
+                            Change due:{" "}
+                            {money(cashChangeCents(parseCents(cashReceived)!, cashTender))}
+                          </span>
+                        )}
+                    </label>
+                  )}
+                </>
               )}
             </div>
-
-            {totalCents === 0 ? (
-              <p
-                role="status"
-                className="mb-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs"
-              >
-                This sale is free (100% discount), so there is nothing to pay. Complete it to record
-                the stock going out and the discount reason.
-              </p>
-            ) : (
-              <>
-                <div className="mb-3 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => quickTender("cash")}
-                  >
-                    <Banknote size={14} className="mr-1" /> Exact cash
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => quickTender("card")}
-                  >
-                    <CreditCard size={14} className="mr-1" /> Exact card
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setTenders((cur) => [
-                        ...cur,
-                        {
-                          rowId: uidRow(),
-                          method: "cash",
-                          amount: status.remainingCents ? centsToAmount(status.remainingCents) : "",
-                          reference: "",
-                        },
-                      ])
-                    }
-                  >
-                    <Plus size={14} className="mr-1" /> Split tender
-                  </Button>
-                </div>
-
-                <ul className="grid gap-2">
-                  {tenders.map((t) => {
-                    const needsRef = TENDER_METHODS.find((m) => m.id === t.method)!.needsReference;
-                    const update = (patch: Partial<TenderRow>) =>
-                      setTenders((cur) =>
-                        cur.map((r) => (r.rowId === t.rowId ? { ...r, ...patch } : r)),
-                      );
-                    return (
-                      <li
-                        key={t.rowId}
-                        className="grid grid-cols-[92px_1fr_auto] items-center gap-2"
-                      >
-                        <select
-                          aria-label="Tender method"
-                          className={selectClass}
-                          value={t.method}
-                          onChange={(e) =>
-                            update({ method: e.target.value as TenderMethod, reference: "" })
-                          }
-                        >
-                          {TENDER_METHODS.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                        <Input
-                          aria-label="Tender amount"
-                          inputMode="decimal"
-                          placeholder="0.00"
-                          value={t.amount}
-                          onChange={(e) => update({ amount: e.target.value })}
-                          className="h-9"
-                        />
-                        <button
-                          type="button"
-                          aria-label="Remove tender"
-                          className="text-muted-foreground hover:text-destructive"
-                          onClick={() =>
-                            setTenders((cur) => cur.filter((r) => r.rowId !== t.rowId))
-                          }
-                        >
-                          <X size={15} />
-                        </button>
-                        {needsRef && (
-                          <Input
-                            aria-label={`${t.method} reference`}
-                            className="col-span-3 h-9"
-                            placeholder={
-                              t.method === "card"
-                                ? "Card slip / RRN reference"
-                                : t.method === "eft"
-                                  ? "EFT proof / bank reference"
-                                  : "PayPal transaction ID"
-                            }
-                            value={t.reference}
-                            onChange={(e) => update({ reference: e.target.value })}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                {cashTender > 0 && (
-                  <label className="mt-3 grid gap-1.5 text-xs font-semibold">
-                    Cash received (for change)
-                    <Input
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={cashReceived}
-                      onChange={(e) => setCashReceived(e.target.value)}
-                      className="h-9"
-                    />
-                    {parseCents(cashReceived) !== null &&
-                      parseCents(cashReceived)! >= cashTender && (
-                        <span className="text-sm font-bold text-primary">
-                          Change due:{" "}
-                          {money(cashChangeCents(parseCents(cashReceived)!, cashTender))}
-                        </span>
-                      )}
-                  </label>
-                )}
-              </>
-            )}
 
             <div className="mt-3 flex justify-between text-xs">
               <span className="text-muted-foreground">Tendered {money(status.sumCents)}</span>
@@ -1381,10 +1453,22 @@ export function SaleScreen({
                 )}
               </div>
             )}
+            {unconfirmed && !busy && (
+              <div
+                role="alert"
+                className="mt-3 rounded-lg border border-accent bg-accent/10 px-4 py-3 text-xs text-foreground"
+              >
+                <b>This sale was sent, but no answer came back.</b> Check the internet connection,
+                then press Complete sale again. It can only be recorded once, and the basket is
+                locked until then. Before clearing it instead, check Sales this session: it may
+                already be there.
+              </div>
+            )}
             <Button
               type="button"
               size="lg"
               className="mt-4 w-full"
+              ref={completeRef}
               disabled={salesPaused || !status.ok || !discountsOk || busy}
               onClick={() => void completeSale()}
             >

@@ -34,7 +34,7 @@ describe.skipIf(!DB_URL)("billing dates, alerts and PayPal history (real Postgre
       await sql`SELECT public.billing_next_due(${kind}, ${n}, ${anchor}::date, ${today}::date)::text AS d`
     )[0]!["d"];
   const queued = (template: string) =>
-    sql`SELECT recipient, data FROM public.notification_events WHERE template = ${template}`;
+    sql`SELECT id, recipient, data FROM public.notification_events WHERE template = ${template}`;
   const alertRow = (tx: Sql, k: string) =>
     tx`SELECT status, kind, min_role, title, body, alert_count FROM public.team_notifications WHERE source_key = ${k}`;
 
@@ -302,7 +302,8 @@ describe.skipIf(!DB_URL)("billing dates, alerts and PayPal history (real Postgre
       ),
     ).toBe(true);
 
-    const before = (await queued("staff_billing_change")).length;
+    // Compare by id: the rows come back in no particular order.
+    const before = new Set((await queued("staff_billing_change")).map((m) => m["id"] as string));
     const ev = key("evt");
     expect(
       (await rpc(sql, "billing_paypal_subscription_event", sub, "CANCELLED", ev)).recorded,
@@ -313,7 +314,9 @@ describe.skipIf(!DB_URL)("billing dates, alerts and PayPal history (real Postgre
       )[0]!["status"],
     ).toBe("CANCELLED");
     await rpc(sql, "billing_paypal_subscription_event", sub, "CANCELLED", ev); // redelivery: no second email
-    const mail = (await queued("staff_billing_change")).slice(before);
+    const mail = (await queued("staff_billing_change")).filter(
+      (m) => !before.has(m["id"] as string),
+    );
     expect(mail).toHaveLength(1);
     expect(mail[0]!["recipient"]).toBe("webmaster@cannaplug012.co.za");
     expect(mail[0]!["data"]).toMatchObject({ to: "cancelled", actor_name: "PayPal" });

@@ -331,6 +331,7 @@ export const upsertDrawerFn = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
-    await assertRole(context.userId, "manager");
+    // Anyone who sells can add a till at their own store; changing one stays with managers (the database checks too).
+    await assertRole(context.userId, data.drawerId ? "manager" : "budtender");
     return upsertDrawer(context.userId, { ...data, storeId: data.storeId ?? null });
   });
