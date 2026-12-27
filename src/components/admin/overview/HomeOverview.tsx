@@ -458,9 +458,9 @@ export function HomeOverview({
             ) : (
               <>
                 <ul className="text-sm">
-                  {dashboard.activity.slice(0, allActivity ? undefined : 5).map((a) => (
+                  {dashboard.activity.slice(0, allActivity ? undefined : 5).map((a, i) => (
                     <li
-                      key={a.label + a.time}
+                      key={`${i}-${a.label}-${a.time}`}
                       className="flex justify-between gap-3 border-t border-border py-2.5 first:border-t-0"
                     >
                       <span className="min-w-0">{a.label}</span>
