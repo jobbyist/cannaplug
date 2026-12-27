@@ -96,6 +96,33 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
+describe("adding a store's first till", () => {
+  it("puts the till in the store chosen in the switcher", async () => {
+    window.localStorage.setItem("cannaplug.admin.store", "store-2");
+    server.getPosOverviewFn.mockResolvedValue({
+      ...overview,
+      isManager: true,
+      mySession: null,
+      drawers: [],
+    });
+    server.upsertDrawerFn.mockResolvedValue({ drawer_id: "d9" });
+    const user = userEvent.setup();
+    render(<PosPanel />);
+    await user.type(await screen.findByPlaceholderText("e.g. Front counter"), " Front counter ");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(server.upsertDrawerFn).toHaveBeenCalledWith({
+      data: {
+        drawerId: null,
+        name: "Front counter",
+        location: null,
+        isActive: true,
+        storeId: "store-2",
+      },
+    });
+    window.localStorage.removeItem("cannaplug.admin.store");
+  });
+});
+
 describe("POS screen — speed-first search & keyboard controls", () => {
   it("autofocuses the search box so a cashier can start typing immediately", async () => {
     const { search } = await ready();

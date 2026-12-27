@@ -97,6 +97,22 @@ export const formatRand = (n: number) =>
 export const firstName = (full: string | null | undefined) =>
   (full ?? "").trim().split(/\s+/)[0] || "Staff";
 
+/**
+ * The details printed for a sale: the main store's come from Receipt settings; any other store prints its own address
+ * and phone (Admin > Stores). The company name, registration, VAT and policies are the business's and stay the same.
+ */
+export function atStore(
+  settings: ReceiptSettings,
+  store: { address: string | null; phone: string | null; is_default: boolean } | null,
+): ReceiptSettings {
+  if (!store || store.is_default) return settings;
+  return {
+    ...settings,
+    address: store.address?.trim() || settings.address,
+    phone: store.phone?.trim() || settings.phone,
+  };
+}
+
 export function buildReceiptModel(input: {
   sale: {
     receipt_number: string;
