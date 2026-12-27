@@ -1,6 +1,6 @@
 import { StaffBadge } from "@/components/StaffBadge";
 import { useEffect, useState } from "react";
-import { useBringIntoView, useNewLook } from "@/components/admin/shell/kit";
+import { useBringIntoView, useNewLook } from "@/components/admin/shell/look";
 import { OrderActions, OrderHead, OrdersList } from "@/components/admin/orders/OrdersView";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

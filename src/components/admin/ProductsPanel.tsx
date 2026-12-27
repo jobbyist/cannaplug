@@ -1,4 +1,5 @@
-import { PanelHead, StatStrip, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead, StatStrip } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   PackageOpen,

@@ -1,5 +1,6 @@
 import { Gift, Pencil, X } from "lucide-react";
-import { CARD, Initials, Pill, useBringIntoView, type Tone } from "@/components/admin/shell/kit";
+import { Initials, Pill, type Tone } from "@/components/admin/shell/kit";
+import { CARD, useBringIntoView } from "@/components/admin/shell/look";
 import { Button } from "@/components/ui/button";
 import { statusLabel } from "@/lib/account-lifecycle";
 import type { listCustomersFn } from "@/lib/admin.functions";

@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { AdminLook } from "@/components/admin/shell/kit";
+import { AdminLook } from "@/components/admin/shell/look";
 import { cn } from "@/lib/utils";
 import { NEW_LABELS, groupOf, type NavGroupId, type visibleGroups } from "@/lib/admin-ui";
 

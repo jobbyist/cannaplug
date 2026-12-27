@@ -1,4 +1,5 @@
-import { CARD, Initials, PanelHead, Pill, useNewLook } from "@/components/admin/shell/kit";
+import { Initials, PanelHead, Pill } from "@/components/admin/shell/kit";
+import { CARD, useNewLook } from "@/components/admin/shell/look";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, UserMinus, UserPlus } from "lucide-react";

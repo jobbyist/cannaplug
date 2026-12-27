@@ -22,15 +22,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  CARD,
-  PanelHead,
-  Pill,
-  Segments,
-  StatStrip,
-  useNewLook,
-  type Tone,
-} from "@/components/admin/shell/kit";
+import { PanelHead, Pill, Segments, StatStrip, type Tone } from "@/components/admin/shell/kit";
+import { CARD, useNewLook } from "@/components/admin/shell/look";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

@@ -11,7 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { PanelHead, Segments, StatStrip, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead, Segments, StatStrip } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

@@ -1,4 +1,5 @@
-import { PanelHead, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

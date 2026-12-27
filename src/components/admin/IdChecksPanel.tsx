@@ -1,13 +1,5 @@
-import {
-  CARD,
-  Initials,
-  PanelHead,
-  Pill,
-  Segments,
-  shortWhen,
-  useBringIntoView,
-  useNewLook,
-} from "@/components/admin/shell/kit";
+import { Initials, PanelHead, Pill, Segments } from "@/components/admin/shell/kit";
+import { CARD, shortWhen, useBringIntoView, useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useState } from "react";
 import { Eye, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

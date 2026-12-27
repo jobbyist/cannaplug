@@ -1,4 +1,5 @@
-import { PanelHead, Pill, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead, Pill } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlaskConical, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

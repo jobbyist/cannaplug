@@ -1,4 +1,5 @@
-import { PanelHead, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Gift, Recycle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -19,14 +19,8 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import {
-  CARD,
-  PanelHead,
-  Pill,
-  StatStrip,
-  useNewLook,
-  type Tone,
-} from "@/components/admin/shell/kit";
+import { PanelHead, Pill, StatStrip, type Tone } from "@/components/admin/shell/kit";
+import { CARD, useNewLook } from "@/components/admin/shell/look";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  CARD,
-  PanelHead,
-  Pill,
-  Segments,
-  StatStrip,
-  shortWhen,
-  useNewLook,
-  type Tone,
-} from "@/components/admin/shell/kit";
+import { PanelHead, Pill, Segments, StatStrip, type Tone } from "@/components/admin/shell/kit";
+import { CARD, shortWhen, useNewLook } from "@/components/admin/shell/look";
 import { payLabel } from "@/components/admin/orders/orders-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,5 @@
-import { PanelHead, Pill, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead, Pill } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { getStoredStoreId, useStoredStoreId } from "@/lib/store-scope";
 import { CommerceSuspendedBanner } from "@/components/CommerceSuspendedBanner";
 import { useCommerceSuspended } from "@/hooks/use-commerce-suspended";

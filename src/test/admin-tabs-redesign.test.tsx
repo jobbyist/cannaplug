@@ -3,7 +3,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminLook, PanelHead, Pill, StatStrip, shortWhen } from "@/components/admin/shell/kit";
+import { PanelHead, Pill, StatStrip } from "@/components/admin/shell/kit";
+import { AdminLook, shortWhen } from "@/components/admin/shell/look";
 import { OrdersPanel } from "@/components/admin/orders/OrdersPanel";
 import {
   nextLabel,
@@ -96,7 +97,11 @@ describe("orders in the redesigned admin", () => {
       </NewLook>,
     );
     expect(screen.getByTestId("line").textContent).toBe("1 to pack, 1 ready");
-    await userEvent.click(screen.getByRole("button", { name: /To pack/ }));
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Filter orders" })).getByRole("button", {
+        name: /^To pack/,
+      }),
+    );
     const table = screen.getByRole("table");
     expect(within(table).getByText("CP-1")).toBeTruthy();
     expect(within(table).queryByText("CP-2")).toBeNull();

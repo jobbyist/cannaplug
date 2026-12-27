@@ -1,4 +1,5 @@
-import { PanelHead, StatStrip, useNewLook } from "@/components/admin/shell/kit";
+import { PanelHead, StatStrip } from "@/components/admin/shell/kit";
+import { useNewLook } from "@/components/admin/shell/look";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Coins, PlusCircle, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

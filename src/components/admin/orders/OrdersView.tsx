@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { StaffBadge } from "@/components/StaffBadge";
-import { CARD, PanelHead, Pill, Segments, shortWhen } from "@/components/admin/shell/kit";
+import { PanelHead, Pill, Segments } from "@/components/admin/shell/kit";
+import { CARD, shortWhen } from "@/components/admin/shell/look";
 import { Button } from "@/components/ui/button";
 import { rand } from "@/lib/cart";
 import { formatQty } from "@/lib/qty";
