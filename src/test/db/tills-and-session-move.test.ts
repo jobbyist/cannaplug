@@ -185,6 +185,18 @@ describe.skipIf(!DB_URL)("tills per store and moving a session (real PostgreSQL)
     await assertInventoryConsistent(sql);
   });
 
+  it("never takes the moved stock from a batch that had expired", async () => {
+    const s = await wrongStoreSession(0);
+    const old = await receive(sql, admin, s.a, 8, `X-${uid().slice(0, 6)}`, null, other);
+    await sql`UPDATE public.inventory_batches SET expires_at = now() - interval '1 day' WHERE id = ${old}`;
+    await close(s.session);
+    expect((await move(s.session, otherDrawer)).units_not_counted_in).toBe(4);
+    expect(
+      Number(await val(sql`SELECT qty_on_hand FROM public.inventory_batches WHERE id = ${old}`)),
+    ).toBe(8);
+    await assertInventoryConsistent(sql);
+  });
+
   it("a refund after the move puts the stock back at the store the sale belongs to", async () => {
     const s = await wrongStoreSession(10);
     await close(s.session);

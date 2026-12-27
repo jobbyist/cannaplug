@@ -484,6 +484,12 @@ export function SaleScreen({
   // A sale was sent but no answer came back: the basket is held exactly as sent until it is tried again.
   const [unconfirmed, setUnconfirmed] = useState(saved?.unconfirmed ?? false);
   const sending = useRef(false);
+  // While it is unanswered nothing in the basket can change: a changed basket would count as another sale.
+  const lockClass = unconfirmed ? "opacity-60" : "";
+  const completeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (unconfirmed && !busy) completeRef.current?.focus();
+  }, [unconfirmed, busy]);
   const basket = {
     lines,
     tenders,
@@ -636,7 +642,7 @@ export function SaleScreen({
   };
 
   const quickTender = (method: TenderMethod) => {
-    if (totalCents <= 0) return;
+    if (totalCents <= 0 || unconfirmed) return;
     const remaining = status.remainingCents || totalCents;
     setTenders((cur) =>
       (cur.length === 1 && cur[0]!.amount === "" ? [] : cur).concat({
@@ -755,7 +761,7 @@ export function SaleScreen({
       onKeyDown={onPanelKey}
     >
       {/* Search + results */}
-      <div className={cardClass}>
+      <div className={`${cardClass} ${lockClass}`} inert={unconfirmed}>
         <div className="relative mb-3">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -969,7 +975,7 @@ export function SaleScreen({
               Search and press Enter to add products.
             </p>
           ) : (
-            <ul className="grid gap-2">
+            <ul className={`grid gap-2 ${lockClass}`} inert={unconfirmed}>
               {lines.map((l) => (
                 <li key={l.product.id} className="rounded-lg border border-border p-3">
                   <div className="flex items-start justify-between gap-2">
@@ -1140,7 +1146,10 @@ export function SaleScreen({
           )}
 
           {lines.length > 0 && (
-            <div className="mt-4 grid gap-2 border-t border-border pt-3 text-sm">
+            <div
+              className={`mt-4 grid gap-2 border-t border-border pt-3 text-sm ${lockClass}`}
+              inert={unconfirmed}
+            >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase text-muted-foreground">
                   Discount whole order
@@ -1222,156 +1231,162 @@ export function SaleScreen({
         {lines.length > 0 && (
           <div className={cardClass}>
             <h2 className={`mb-3 ${headingClass}`}>Payment</h2>
-            <div className="mb-3 grid gap-1.5 text-xs font-semibold">
-              <span>Customer (earns loyalty points, optional)</span>
-              <CustomerPicker value={customer} onChange={setCustomer} />
-              {customer && memberRewards && (
+            <div className={lockClass} inert={unconfirmed}>
+              <div className="mb-3 grid gap-1.5 text-xs font-semibold">
+                <span>Customer (earns loyalty points, optional)</span>
+                <CustomerPicker value={customer} onChange={setCustomer} />
+                {customer && memberRewards && (
+                  <p
+                    data-testid="member-points"
+                    className="text-[0.7rem] font-normal text-muted-foreground"
+                  >
+                    {customer.name} has <b>{memberRewards.points}</b> loyalty point
+                    {memberRewards.points === 1 ? "" : "s"}
+                    {memberRewards.rewards.length
+                      ? ` · rewards from ${Math.min(...memberRewards.rewards.map((r) => r.points_cost))} points`
+                      : ""}
+                    . Earns 1 point per R50.
+                  </p>
+                )}
+              </div>
+
+              {totalCents === 0 ? (
                 <p
-                  data-testid="member-points"
-                  className="text-[0.7rem] font-normal text-muted-foreground"
+                  role="status"
+                  className="mb-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs"
                 >
-                  {customer.name} has <b>{memberRewards.points}</b> loyalty point
-                  {memberRewards.points === 1 ? "" : "s"}
-                  {memberRewards.rewards.length
-                    ? ` · rewards from ${Math.min(...memberRewards.rewards.map((r) => r.points_cost))} points`
-                    : ""}
-                  . Earns 1 point per R50.
+                  This sale is free (100% discount), so there is nothing to pay. Complete it to
+                  record the stock going out and the discount reason.
                 </p>
+              ) : (
+                <>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => quickTender("cash")}
+                    >
+                      <Banknote size={14} className="mr-1" /> Exact cash
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => quickTender("card")}
+                    >
+                      <CreditCard size={14} className="mr-1" /> Exact card
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setTenders((cur) => [
+                          ...cur,
+                          {
+                            rowId: uidRow(),
+                            method: "cash",
+                            amount: status.remainingCents
+                              ? centsToAmount(status.remainingCents)
+                              : "",
+                            reference: "",
+                          },
+                        ])
+                      }
+                    >
+                      <Plus size={14} className="mr-1" /> Split tender
+                    </Button>
+                  </div>
+
+                  <ul className="grid gap-2">
+                    {tenders.map((t) => {
+                      const needsRef = TENDER_METHODS.find(
+                        (m) => m.id === t.method,
+                      )!.needsReference;
+                      const update = (patch: Partial<TenderRow>) =>
+                        setTenders((cur) =>
+                          cur.map((r) => (r.rowId === t.rowId ? { ...r, ...patch } : r)),
+                        );
+                      return (
+                        <li
+                          key={t.rowId}
+                          className="grid grid-cols-[92px_1fr_auto] items-center gap-2"
+                        >
+                          <select
+                            aria-label="Tender method"
+                            className={selectClass}
+                            value={t.method}
+                            onChange={(e) =>
+                              update({ method: e.target.value as TenderMethod, reference: "" })
+                            }
+                          >
+                            {TENDER_METHODS.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Input
+                            aria-label="Tender amount"
+                            inputMode="decimal"
+                            placeholder="0.00"
+                            value={t.amount}
+                            onChange={(e) => update({ amount: e.target.value })}
+                            className="h-9"
+                          />
+                          <button
+                            type="button"
+                            aria-label="Remove tender"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() =>
+                              setTenders((cur) => cur.filter((r) => r.rowId !== t.rowId))
+                            }
+                          >
+                            <X size={15} />
+                          </button>
+                          {needsRef && (
+                            <Input
+                              aria-label={`${t.method} reference`}
+                              className="col-span-3 h-9"
+                              placeholder={
+                                t.method === "card"
+                                  ? "Card slip / RRN reference"
+                                  : t.method === "eft"
+                                    ? "EFT proof / bank reference"
+                                    : "PayPal transaction ID"
+                              }
+                              value={t.reference}
+                              onChange={(e) => update({ reference: e.target.value })}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {cashTender > 0 && (
+                    <label className="mt-3 grid gap-1.5 text-xs font-semibold">
+                      Cash received (for change)
+                      <Input
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={cashReceived}
+                        onChange={(e) => setCashReceived(e.target.value)}
+                        className="h-9"
+                      />
+                      {parseCents(cashReceived) !== null &&
+                        parseCents(cashReceived)! >= cashTender && (
+                          <span className="text-sm font-bold text-primary">
+                            Change due:{" "}
+                            {money(cashChangeCents(parseCents(cashReceived)!, cashTender))}
+                          </span>
+                        )}
+                    </label>
+                  )}
+                </>
               )}
             </div>
-
-            {totalCents === 0 ? (
-              <p
-                role="status"
-                className="mb-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs"
-              >
-                This sale is free (100% discount), so there is nothing to pay. Complete it to record
-                the stock going out and the discount reason.
-              </p>
-            ) : (
-              <>
-                <div className="mb-3 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => quickTender("cash")}
-                  >
-                    <Banknote size={14} className="mr-1" /> Exact cash
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => quickTender("card")}
-                  >
-                    <CreditCard size={14} className="mr-1" /> Exact card
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setTenders((cur) => [
-                        ...cur,
-                        {
-                          rowId: uidRow(),
-                          method: "cash",
-                          amount: status.remainingCents ? centsToAmount(status.remainingCents) : "",
-                          reference: "",
-                        },
-                      ])
-                    }
-                  >
-                    <Plus size={14} className="mr-1" /> Split tender
-                  </Button>
-                </div>
-
-                <ul className="grid gap-2">
-                  {tenders.map((t) => {
-                    const needsRef = TENDER_METHODS.find((m) => m.id === t.method)!.needsReference;
-                    const update = (patch: Partial<TenderRow>) =>
-                      setTenders((cur) =>
-                        cur.map((r) => (r.rowId === t.rowId ? { ...r, ...patch } : r)),
-                      );
-                    return (
-                      <li
-                        key={t.rowId}
-                        className="grid grid-cols-[92px_1fr_auto] items-center gap-2"
-                      >
-                        <select
-                          aria-label="Tender method"
-                          className={selectClass}
-                          value={t.method}
-                          onChange={(e) =>
-                            update({ method: e.target.value as TenderMethod, reference: "" })
-                          }
-                        >
-                          {TENDER_METHODS.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                        <Input
-                          aria-label="Tender amount"
-                          inputMode="decimal"
-                          placeholder="0.00"
-                          value={t.amount}
-                          onChange={(e) => update({ amount: e.target.value })}
-                          className="h-9"
-                        />
-                        <button
-                          type="button"
-                          aria-label="Remove tender"
-                          className="text-muted-foreground hover:text-destructive"
-                          onClick={() =>
-                            setTenders((cur) => cur.filter((r) => r.rowId !== t.rowId))
-                          }
-                        >
-                          <X size={15} />
-                        </button>
-                        {needsRef && (
-                          <Input
-                            aria-label={`${t.method} reference`}
-                            className="col-span-3 h-9"
-                            placeholder={
-                              t.method === "card"
-                                ? "Card slip / RRN reference"
-                                : t.method === "eft"
-                                  ? "EFT proof / bank reference"
-                                  : "PayPal transaction ID"
-                            }
-                            value={t.reference}
-                            onChange={(e) => update({ reference: e.target.value })}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                {cashTender > 0 && (
-                  <label className="mt-3 grid gap-1.5 text-xs font-semibold">
-                    Cash received (for change)
-                    <Input
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={cashReceived}
-                      onChange={(e) => setCashReceived(e.target.value)}
-                      className="h-9"
-                    />
-                    {parseCents(cashReceived) !== null &&
-                      parseCents(cashReceived)! >= cashTender && (
-                        <span className="text-sm font-bold text-primary">
-                          Change due:{" "}
-                          {money(cashChangeCents(parseCents(cashReceived)!, cashTender))}
-                        </span>
-                      )}
-                  </label>
-                )}
-              </>
-            )}
 
             <div className="mt-3 flex justify-between text-xs">
               <span className="text-muted-foreground">Tendered {money(status.sumCents)}</span>
@@ -1444,14 +1459,16 @@ export function SaleScreen({
                 className="mt-3 rounded-lg border border-accent bg-accent/10 px-4 py-3 text-xs text-foreground"
               >
                 <b>This sale was sent, but no answer came back.</b> Check the internet connection,
-                then press Complete sale again without changing the basket. It can only be recorded
-                once. Before clearing it, check Sales this session: it may already be there.
+                then press Complete sale again. It can only be recorded once, and the basket is
+                locked until then. Before clearing it instead, check Sales this session: it may
+                already be there.
               </div>
             )}
             <Button
               type="button"
               size="lg"
               className="mt-4 w-full"
+              ref={completeRef}
               disabled={salesPaused || !status.ok || !discountsOk || busy}
               onClick={() => void completeSale()}
             >

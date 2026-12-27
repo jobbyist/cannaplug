@@ -220,7 +220,7 @@ BEGIN
   v_why := 'Sale moved to its own store';
   -- A voided sale already gave its stock back, so only completed sales move stock.
   FOR v_item IN
-    SELECT i.id, i.product_id, i.product_name, s.receipt_number,
+    SELECT i.id, i.product_id, i.product_name, s.receipt_number, s.created_at,
            sum(-l.quantity_delta) AS qty
     FROM public.pos_sales s
     JOIN public.pos_sale_items i ON i.sale_id = s.id
@@ -251,12 +251,16 @@ BEGIN
       CONTINUE;
     END IF;
 
-    -- 2b. first top up what the other store never counted in (stock held for online orders is not touched)
+    -- 2b. first top up what the other store never counted in (stock held for online orders, or expired when this was
+    -- sold, is not touched)
     SELECT GREATEST(v_item.qty - COALESCE(sum(GREATEST(b.qty_on_hand - b.qty_held, 0)), 0), 0) INTO v_left
-    FROM public.inventory_batches b WHERE b.product_id = v_item.product_id AND b.store_id = v_to;
+    FROM public.inventory_batches b WHERE b.product_id = v_item.product_id AND b.store_id = v_to
+      AND (b.expires_at IS NULL OR b.expires_at > v_item.created_at);
     IF v_left > 0 THEN
       SELECT b.id INTO v_batch FROM public.inventory_batches b
-      WHERE b.product_id = v_item.product_id AND b.store_id = v_to ORDER BY b.received_at DESC, b.id DESC LIMIT 1;
+      WHERE b.product_id = v_item.product_id AND b.store_id = v_to
+        AND (b.expires_at IS NULL OR b.expires_at > v_item.created_at)
+      ORDER BY b.received_at DESC, b.id DESC LIMIT 1;
       IF v_batch IS NULL THEN
         SELECT 'MOVED-' || s.code INTO v_code FROM public.stores s WHERE s.id = v_to;
         INSERT INTO public.inventory_batches (product_id, batch_code, notes, created_by, store_id)
@@ -273,6 +277,7 @@ BEGIN
     v_left := v_item.qty;
     FOR v_b IN SELECT b.id, b.qty_on_hand - b.qty_held AS free FROM public.inventory_batches b
       WHERE b.product_id = v_item.product_id AND b.store_id = v_to AND b.qty_on_hand > b.qty_held
+        AND (b.expires_at IS NULL OR b.expires_at > v_item.created_at)
       ORDER BY b.expires_at NULLS LAST, b.received_at, b.id
     LOOP
       EXIT WHEN v_left = 0;

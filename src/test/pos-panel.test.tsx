@@ -130,6 +130,14 @@ describe("the basket survives leaving the page", () => {
     const { user, search } = await ready();
     await press(user, search);
     await screen.findByText(/no answer came back/);
+    // Locked: nothing can turn this into a different sale while it is unanswered.
+    expect(search.closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("Discount whole order").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText(/Customer \(earns/).closest("[inert]")).not.toBeNull();
+    const complete = screen.getByRole("button", { name: /Complete sale/ });
+    expect(complete.closest("[inert]")).toBeNull();
+    expect(document.activeElement).toBe(complete);
+    await user.keyboard("{F4}");
     cleanup();
     // The first attempt did go through, so the stock is now gone: the basket must still go out unchanged.
     server.getPosOverviewFn.mockResolvedValue({
@@ -138,8 +146,7 @@ describe("the basket survives leaving the page", () => {
     });
     const again = await ready();
     expect(screen.getByText(/no answer came back/)).toBeTruthy();
-    again.search.focus();
-    await again.user.keyboard("{F9}");
+    await again.user.click(screen.getByRole("button", { name: /Complete sale/ }));
     await waitFor(() => expect(server.completePosSaleFn).toHaveBeenCalledTimes(2));
     const [first, second] = server.completePosSaleFn.mock.calls.map((c) => c[0].data);
     expect(second).toEqual(first);
