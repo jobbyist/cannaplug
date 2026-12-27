@@ -486,6 +486,79 @@ describe.skipIf(!DB_URL)("multi-store (real PostgreSQL)", () => {
     expect(Number(row(await customers(store2Staff))?.spend_rand)).toBe(40);
   });
 
+  it("till purchases count too, after refunds and voids, and only at the stores the viewer can see", async () => {
+    const buyer = await mkUser(sql, "customer");
+    await sql`UPDATE public.profiles SET signup_store_id = ${store2}, full_name = ${`${tag} buyer`} WHERE id = ${buyer}`;
+    const product = await mkProduct(sql, 30);
+    await receive(sql, admin, product, 20);
+    await receive(sql, admin, product, 20, undefined, null, store2);
+    const till = async (store: string) => {
+      const d = (
+        await rpc(
+          sql,
+          "pos_upsert_drawer",
+          admin,
+          null,
+          `Spend ${uid().slice(0, 8)}`,
+          null,
+          true,
+          store,
+        )
+      ).drawer_id;
+      return (await rpc(sql, "pos_open_session", admin, d, 500, key("open"))).session_id as string;
+    };
+    const buy = async (session: string, quantity: number) =>
+      (
+        await sell(
+          sql,
+          admin,
+          session,
+          [{ product_id: product, quantity }],
+          [cash(30 * quantity)],
+          { customer: buyer },
+        )
+      ).sale_id as string;
+    const seen = async (actor: string, store: string | null = null) => {
+      const r = await rpc(sql, "admin_customers_page", actor, `${tag} buyer`, 10, 0, store);
+      return [Number(r.rows[0].order_count), Number(r.rows[0].spend_rand)];
+    };
+    const at2 = await till(store2);
+    await buy(at2, 3);
+    const voided = await buy(at2, 1);
+    await rpc(sql, "pos_void_sale", admin, voided, "typed twice", key("void"));
+    const partly = await buy(at2, 2);
+    const item = await val(sql`SELECT id FROM public.pos_sale_items WHERE sale_id = ${partly}`);
+    await rpc(
+      sql,
+      "pos_refund_sale",
+      admin,
+      partly,
+      at2,
+      [{ sale_item_id: item, quantity: 1 }],
+      [cash(30)],
+      "Changed mind",
+      true,
+      key("rf"),
+    );
+    expect(await seen(store2Staff)).toEqual([2, 120]);
+    await rpc(sql, "pos_close_session", admin, at2, 620, null, key("close"));
+    const atMain = await till(main);
+    await buy(atMain, 1);
+    expect(await seen(store2Staff)).toEqual([2, 120]);
+    expect(await seen(admin)).toEqual([3, 150]);
+    await rpc(sql, "pos_close_session", admin, atMain, 530, null, key("close"));
+    // Mutation check: without the store rule, Store 2 staff would see what was spent at the main store.
+    await withMutation(
+      "public.admin_customers_page(uuid,text,integer,integer,uuid)",
+      "AND s.store_id = ANY (v_stores)",
+      "AND true",
+      async (tx) => {
+        const r = await rpc(tx, "admin_customers_page", store2Staff, `${tag} buyer`, 10, 0, null);
+        expect(Number(r.rows[0].spend_rand)).toBe(150);
+      },
+    );
+  });
+
   it("mutation check: without the store filter the customer list would leak the other store's members", async () => {
     await withMutation(
       "public.admin_customers_page(uuid,text,integer,integer,uuid)",

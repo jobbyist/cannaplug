@@ -72,6 +72,14 @@ export type SignupFields = {
   referral: string;
   /** Optional: it is the member's unique name and their own referral code. Verified members get one generated. */
   username: string;
+  /** Code of the store they join at, chosen on the form or carried by a store's own link (?store=code). */
+  store?: string;
+};
+
+/** The store named in a sign-up link, or "". */
+export const storeFromSearch = (search: string): string => {
+  const code = (new URLSearchParams(search).get("store") ?? "").trim().toLowerCase();
+  return /^[a-z0-9-]{2,40}$/.test(code) ? code : "";
 };
 
 /** First problem found, or null. Name, surname, email, phone, date of birth and ID/passport number are all required. */
@@ -101,6 +109,7 @@ export function signupMetadata(f: SignupFields) {
     // Marks a brand-new member so the member portal shows the welcome tour once (see tour-logic.ts).
     onboarding_tour: "pending",
     id_number: normaliseIdNumber(f.idNumber),
+    ...(f.store ? { signup_store: f.store } : {}),
     ...(f.username.trim() ? { username: normaliseUsername(f.username) } : {}),
     ...(f.referral.trim() ? { referral_code: f.referral.trim().toUpperCase() } : {}),
   };

@@ -222,7 +222,7 @@ export function CustomersPanel({
             {showStore && <TableHead>Signed up at</TableHead>}
             <TableHead>Status</TableHead>
             <TableHead>Member since</TableHead>
-            <TableHead>Orders</TableHead>
+            <TableHead>Purchases</TableHead>
             <TableHead>Spend</TableHead>
             {(canEditUsername || canDelete) && (
               <TableHead className="text-right">Actions</TableHead>

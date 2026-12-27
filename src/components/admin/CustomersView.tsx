@@ -39,7 +39,7 @@ export function CustomersList({
             <th scope="col">Member</th>
             {showStore && <th scope="col">Signed up at</th>}
             <th scope="col" className="text-right">
-              Orders
+              Purchases
             </th>
             <th scope="col" className="text-right">
               Spend
@@ -110,7 +110,7 @@ export function CustomersList({
               <span className="shrink-0 text-right">
                 <span className="block font-bold">{rand(c.spend_rand)}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {c.order_count} order{Number(c.order_count) === 1 ? "" : "s"}
+                  {c.order_count} purchase{Number(c.order_count) === 1 ? "" : "s"}
                 </span>
               </span>
             </button>
@@ -181,7 +181,7 @@ export function CustomerDetail({
       <div className="mt-4 grid grid-cols-2 gap-2 text-center">
         {(
           [
-            [String(c.order_count), "orders"],
+            [String(c.order_count), "purchases"],
             [rand(c.spend_rand), "spent"],
           ] as const
         ).map(([v, l]) => (

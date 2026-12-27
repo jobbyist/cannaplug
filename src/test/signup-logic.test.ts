@@ -7,6 +7,7 @@ import {
   saIdChecksumOk,
   signupMetadata,
   signupProblem,
+  storeFromSearch,
   type SignupFields,
 } from "@/lib/signup-logic";
 
@@ -87,4 +88,18 @@ describe("sign-up rules", () => {
     });
     expect("referral_code" in signupMetadata(good)).toBe(false);
   });
+});
+
+describe("the store a member joins at", () => {
+  it("goes into the sign-up data only when one was chosen", () => {
+    expect(signupMetadata({ ...good, store: "mamelodi" }).signup_store).toBe("mamelodi");
+    expect(signupMetadata(good)).not.toHaveProperty("signup_store");
+    expect(signupMetadata({ ...good, store: "" })).not.toHaveProperty("signup_store");
+  });
+  it.each([
+    ["?store=Mamelodi", "mamelodi"],
+    ["?mode=signup&store=pta-central", "pta-central"],
+    ["?store=<script>", ""],
+    ["", ""],
+  ])("reads %s as %s", (search, code) => expect(storeFromSearch(search)).toBe(code));
 });
