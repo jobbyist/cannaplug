@@ -107,7 +107,7 @@ export function IdCreditsCard({
                 health === "ok"
                   ? "border-primary/30 bg-primary/10 text-primary"
                   : health === "low"
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                     : "border-destructive/30 bg-destructive/10 text-destructive"
               }
             >

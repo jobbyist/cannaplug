@@ -187,7 +187,7 @@ export function LiveSales({ load }: { load?: ReportLoader }) {
                 />
                 <Tooltip formatter={(value: number) => rand(value)} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Till" stackId="s" fill="#0B3D20" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="Till" stackId="s" fill="var(--chart-till)" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="Online" stackId="s" fill="#D4AF37" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

@@ -2385,3 +2385,10 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Purpose:** the owner does not want the second basket reminder to promise double Plug points. The email is now a plain last reminder and the points rule is off. Members emailed the offer before 16:00 on 27 December keep it for the 48 hours they were promised. The privacy policy no longer mentions an offer.
 - **Files:** `lib/notifications/templates.ts`, `routes/privacy-policy.tsx`, tests. **Migration:** `20261227000500_cart_reminder_no_bonus` (mirror `0100`), rollback and rehearsal included.
 - **Rollback:** redeploy the previous build; `supabase/rollbacks/20261227000500_cart_reminder_no_bonus_rollback.sql`.
+
+## 27 Dec 2026 — Admin light and dark mode, link to admin from the shop (feat/mvp-admin-dark-and-link)
+
+- **Purpose:** the new admin look kept light page and tile colours in dark mode, so text was unreadable. Every tab now reads properly in both modes, on laptop and phone, and the top bar has a light/dark switch (same setting as the shop). Signed-in staff get a link to admin on the shop: an icon in the header, "Admin" in the phone menu and "Open admin" on the account page. Customers never see it, and /admin still checks the role on the server.
+- **Files:** `styles.css`, `AdminShell`, `AdminHome`, `ThemeToggle`, `hooks/useStaffLink.ts`, `CannaPlugHome`, `routes/account.tsx`, small colour fixes in Inventory, POS, Billing, ID credits, Reports. **Migrations:** none.
+- **Tests:** `admin-theme-and-link.test.tsx`; text contrast measured on all 23 tabs in both modes.
+- **Rollback:** redeploy the previous build.

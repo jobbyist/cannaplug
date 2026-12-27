@@ -11,6 +11,7 @@ import {
   Headphones,
   Heart,
   LayoutDashboard,
+  BriefcaseBusiness,
   ListOrdered,
   LogOut,
   MapPin,
@@ -27,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSidebar, type SidebarItem } from "@/components/dashboard/Sidebar";
 import { useAuth } from "@/hooks/useAuth";
+import { useStaffLink } from "@/hooks/useStaffLink";
 import { supabase } from "@/integrations/supabase/client";
 import { rand } from "@/lib/cart";
 import { VerificationBanner, VerificationPanel } from "@/components/account/VerificationPanel";
@@ -519,6 +521,7 @@ const NAV_ITEMS: SidebarItem[] = [
 
 function MemberPortal() {
   const { user, signOut } = useAuth();
+  const staff = useStaffLink();
   // Arriving from a password-reset email (?reset=1): go straight to choosing a new password.
   const [resetting] = useState(
     () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("reset"),
@@ -576,7 +579,11 @@ function MemberPortal() {
         onSelect={setTab}
         header={
           <Link to="/">
-            <img src={logoImage} alt="CannaPlug" className="h-6 w-auto" />
+            <img
+              src={logoImage}
+              alt="CannaPlug"
+              className="h-6 w-auto dark:brightness-0 dark:invert"
+            />
           </Link>
         }
         footer={
@@ -606,9 +613,19 @@ function MemberPortal() {
             <p className="text-xs text-muted-foreground">Good to see you</p>
             <h1 className="font-display text-2xl font-extrabold uppercase">{displayName}</h1>
           </div>
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
-            <CircleUserRound size={18} />
-          </span>
+          <div className="flex items-center gap-3">
+            {staff && (
+              <a
+                href="/admin"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-muted"
+              >
+                <BriefcaseBusiness size={17} aria-hidden /> Open admin
+              </a>
+            )}
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
+              <CircleUserRound size={18} />
+            </span>
+          </div>
         </header>
         <AccountStatusBanner life={life} />
         {flash && (
