@@ -2379,3 +2379,9 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 
 - **Purpose:** review of #141. Wide cards in Reports, Live sales and Overview still followed the window width, so at 125% display scaling some cards were squeezed side by side. They now follow the same space rule as their grid. A test stops the two being mixed again.
 - **Files:** `SalesReportsPanel.tsx`, `LiveSales.tsx`, `OverviewPanel.tsx`, `src/test/admin-container-spans.test.ts`. No migration. **Rollback:** redeploy the previous build.
+
+## 27 Dec 2026 — Basket reminder: no more double points (fix/cart-reminder-no-double-points)
+
+- **Purpose:** the owner does not want the second basket reminder to promise double Plug points. The email is now a plain last reminder and the points rule is off. Members emailed the offer before 16:00 on 27 December keep it for the 48 hours they were promised. The privacy policy no longer mentions an offer.
+- **Files:** `lib/notifications/templates.ts`, `routes/privacy-policy.tsx`, tests. **Migration:** `20261227000500_cart_reminder_no_bonus` (mirror `0100`), rollback and rehearsal included.
+- **Rollback:** redeploy the previous build; `supabase/rollbacks/20261227000500_cart_reminder_no_bonus_rollback.sql`.

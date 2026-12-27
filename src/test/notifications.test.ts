@@ -285,9 +285,10 @@ describe("cart_reminder email", () => {
     expect(r.html).not.toContain("Ada <b>");
     expect(r.html).not.toMatch(/double/i);
   });
-  it("second email offers double Plug points for 48 hours", () => {
+  it("second email is a plain last reminder with no points offer", () => {
     const r = renderTemplate("cart_reminder", { ...d, stage: 2 }, c)!;
-    expect(r.subject).toMatch(/Double Plug points/);
-    expect(r.html).toMatch(/within the next 48 hours/);
+    expect(r.subject).toBe("Your basket is still waiting");
+    expect(r.html).toMatch(/last reminder about this basket/);
+    expect(r.subject + r.html).not.toMatch(/double|points|48 hours/i);
   });
 });

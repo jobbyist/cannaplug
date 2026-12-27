@@ -163,23 +163,21 @@ export const TEMPLATES: Record<string, Template> = {
     if (more > 0) rows.push([`and ${more} more`, ""]);
     rows.push(["Basket total", esc(rand(d["subtotal_rand"]))]);
     return {
-      subject: second
-        ? "Double Plug points on your basket, for 48 hours"
-        : "You left something in your basket",
+      subject: second ? "Your basket is still waiting" : "You left something in your basket",
       headers: {
         "List-Unsubscribe": `<${unsub}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
       html: layout({
         preheader: second
-          ? "Order within 48 hours and earn double Plug points on a collection order."
+          ? "Your items are still saved, ready when you are."
           : "Your basket is saved. Pick up where you left off.",
-        title: second ? "Double Plug points, 48 hours" : "Your basket is saved",
+        title: second ? "Your basket is still waiting" : "Your basket is saved",
         bodyHtml:
           p(`Hi ${esc(d["first_name"] ?? "there")},`) +
           p(
             second
-              ? "Your basket is still waiting. Place a collection order within the next 48 hours and we will double the Plug points you earn on it. Points are added when your order is completed."
+              ? "Your basket is still saved. Place your order and collect it in store. Popular items can sell out. This is the last reminder about this basket."
               : "You left these in your basket. They are saved to your account, so you can finish on any device. Popular items can sell out.",
           ) +
           kv(rows) +
