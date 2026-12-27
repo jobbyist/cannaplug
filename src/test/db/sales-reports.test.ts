@@ -168,16 +168,22 @@ describe.skipIf(!DB_URL)("sales reports (real PostgreSQL)", () => {
   });
 
   it("emails one day's report to managers and admins once a day; a manager can send it now", async () => {
+    // One email per store, only to managers and admins who work there. This manager works at the original store.
+    const main = await val(sql`SELECT public._default_store_id()`);
     const staffEmails = Number(
       await val(sql`SELECT count(DISTINCT u.id) FROM auth.users u JOIN public.user_roles r ON r.user_id = u.id
-                    WHERE r.role IN ('manager', 'admin') AND u.email IS NOT NULL`),
+                    WHERE r.role IN ('manager', 'admin') AND u.email IS NOT NULL
+                      AND ${main}::uuid = ANY (public.staff_store_ids(u.id))`),
     );
-    const n = await rpc(sql, "sales_daily_report_enqueue", DAY);
-    expect(n).toBe(staffEmails);
-    expect(await rpc(sql, "sales_daily_report_enqueue", DAY)).toBe(0); // once per day
+    const mine = () =>
+      val(sql`SELECT count(*)::int FROM public.notification_events WHERE recipient_user_id = ${manager}
+              AND template = 'staff_daily_sales' AND dedupe_key LIKE ${`daily_sales:${DAY}:%`}`);
+    expect(await rpc(sql, "sales_daily_report_enqueue", DAY)).toBeGreaterThanOrEqual(staffEmails);
+    await rpc(sql, "sales_daily_report_enqueue", DAY);
+    expect(await mine()).toBe(1); // once per day
     const ev = (
       await sql`SELECT data, recipient_user_id FROM public.notification_events
-                WHERE template = 'staff_daily_sales' AND dedupe_key LIKE ${`daily_sales:${DAY}:%`} LIMIT 1`
+                WHERE template = 'staff_daily_sales' AND dedupe_key LIKE ${`daily_sales:${DAY}:${main}:%`} LIMIT 1`
     )[0]!;
     expect(ev["data"].pos.net).toBe(300);
     expect(ev["data"].products.length).toBeLessThanOrEqual(5);

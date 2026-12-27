@@ -589,6 +589,7 @@ export const TEMPLATES: Record<string, Template> = {
   },
   // Daily (or on-demand) sales summary for managers and admins: totals only, no customer data.
   staff_daily_sales: (d, c) => {
+    const store = typeof d["store"] === "string" ? d["store"] : "";
     const pos = (d["pos"] ?? {}) as Record<string, unknown>;
     const online = (d["online"] ?? {}) as Record<string, unknown>;
     const tenders = (d["pos_tenders"] ?? {}) as Record<string, unknown>;
@@ -605,12 +606,12 @@ export const TEMPLATES: Record<string, Template> = {
       year: "numeric",
     });
     return {
-      subject: `Sales report ${String(d["day"] ?? "")}: ${rand(d["total"])}`,
+      subject: `Sales report ${String(d["day"] ?? "")}${store ? `, ${store}` : ""}: ${rand(d["total"])}`,
       html: layout({
         preheader: `${rand(d["total"])} from ${esc(d["transactions"] ?? 0)} sales.`,
         title: "Daily sales report",
         bodyHtml:
-          p(`<b>${esc(day)}</b>`) +
+          p(`<b>${store ? `${esc(store)}, ` : ""}${esc(day)}</b>`) +
           kv([
             ["Total sales", `<b>${rand(d["total"])}</b>`],
             ["Transactions", esc(d["transactions"] ?? 0)],

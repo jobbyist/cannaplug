@@ -41,11 +41,16 @@ import {
 } from "@/lib/sales-report-logic";
 import { reportFileName } from "@/lib/sales-report-export";
 import { SalesFeed } from "./LiveSales";
+import { useStoredStoreId } from "@/lib/store-scope";
 import { useSalesReport, type ReportLoader } from "./useSalesReport";
 
-export type EmailReport = (day: string, key: string) => Promise<{ recipients: number }>;
-const serverEmail: EmailReport = (day, key) =>
-  emailSalesReportFn({ data: { day, key } }) as Promise<{ recipients: number }>;
+export type EmailReport = (
+  day: string,
+  key: string,
+  storeId: string | null,
+) => Promise<{ recipients: number }>;
+const serverEmail: EmailReport = (day, key, storeId) =>
+  emailSalesReportFn({ data: { day, key, storeId } }) as Promise<{ recipients: number }>;
 
 const dayLabel = (day: string, long = false) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-ZA", {
@@ -138,6 +143,7 @@ export function SalesReportsPanel({
     live: range === "today" || range === "7d" || range === "30d" || range === "month",
     ...(load ? { load } : {}),
   });
+  const storeId = useStoredStoreId();
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const emailKey = useRef<{ day: string; key: string } | null>(null);
@@ -187,17 +193,17 @@ export function SalesReportsPanel({
     const blob = new Blob([salesReportCsv(r)], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `cannaplug-sales-${r.from}${r.from === r.to ? "" : `-to-${r.to}`}.csv`;
+    a.download = reportFileName(r, "csv");
     a.click();
     URL.revokeObjectURL(a.href);
   };
   const sendEmail = async () => {
     setSending(true);
     setNote(null);
-    if (!emailKey.current || emailKey.current.day !== from)
-      emailKey.current = { day: from, key: crypto.randomUUID() };
+    if (!emailKey.current || emailKey.current.day !== `${from}:${storeId}`)
+      emailKey.current = { day: `${from}:${storeId}`, key: crypto.randomUUID() };
     try {
-      const res = await email(from, emailKey.current.key);
+      const res = await email(from, emailKey.current.key, storeId);
       emailKey.current = null;
       setNote(
         `Sent the ${dayLabel(from, true)} report to ${res.recipients} manager${res.recipients === 1 ? "" : "s"} and admins.`,
@@ -215,6 +221,7 @@ export function SalesReportsPanel({
         <div>
           <h1 className="font-display text-xl font-extrabold uppercase">Reports</h1>
           <p className="text-sm text-muted-foreground">
+            {r?.stores?.length ? <b data-testid="report-stores">{r.stores.join(" + ")}. </b> : null}
             Till and online sales together. Online orders count once paid. Times are South African.
           </p>
         </div>

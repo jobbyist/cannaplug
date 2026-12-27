@@ -251,14 +251,17 @@ export async function rejectEft(userId: string, transactionId: string, reason: s
   return data;
 }
 
-export async function getPaymentsOverview(userId: string) {
+export async function getPaymentsOverview(userId: string, storeId: string | null = null) {
   await assertRole(userId, "manager");
+  const { resolveStoreScope } = await import("@/lib/stores.server");
+  const stores = await resolveStoreScope(userId, storeId);
   const [txs, fx, settings, rejections] = await Promise.all([
     supabaseAdmin
       .from("payment_transactions")
       .select(
-        "id,order_id,provider,status,mode,expected_amount,expected_currency,fx_rate,received_amount,received_currency,failure_reason,provider_ref,created_by,created_at,completed_at",
+        "id,order_id,provider,status,mode,expected_amount,expected_currency,fx_rate,received_amount,received_currency,failure_reason,provider_ref,created_by,created_at,completed_at,orders!inner(order_number,store_id)",
       )
+      .in("orders.store_id", stores)
       .order("created_at", { ascending: false })
       .limit(60),
     supabaseAdmin
@@ -276,16 +279,11 @@ export async function getPaymentsOverview(userId: string) {
       .gte("created_at", new Date(Date.now() - 86_400_000).toISOString()),
   ]);
   if (txs.error) throw new Error(txs.error.message);
-  const orderIds = [...new Set((txs.data ?? []).map((t) => t.order_id))];
-  const { data: orders } = orderIds.length
-    ? await supabaseAdmin.from("orders").select("id,order_number").in("id", orderIds)
-    : { data: [] as { id: string; order_number: string }[] };
-  const numbers = new Map((orders ?? []).map((o) => [o.id, o.order_number]));
   const cfg = new Map((settings.data ?? []).map((r) => [r.key, r.value]));
   return {
-    transactions: (txs.data ?? []).map((t) => ({
+    transactions: (txs.data ?? []).map(({ orders, ...t }) => ({
       ...t,
-      order_number: numbers.get(t.order_id) ?? "",
+      order_number: orders?.order_number ?? "",
     })),
     fx: fx.data ?? null,
     settings: {

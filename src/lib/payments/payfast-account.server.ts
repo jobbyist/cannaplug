@@ -9,6 +9,8 @@ import type { FetchLike } from "./provider";
 export type PayfastAccountView =
   | { status: "not_configured" }
   | { status: "needs_passphrase" }
+  /** The account is shared by every store, so only someone who works at all of them sees it. */
+  | { status: "restricted" }
   | { status: "unavailable"; fetchedAt: string }
   | ({
       status: "ok";
@@ -73,6 +75,13 @@ export async function loadPayfastAccount(
 /** Managers and admins only. */
 export async function getPayfastAccount(userId: string): Promise<PayfastAccountView> {
   await assertRole(userId, "manager");
+  const { resolveStoreScope } = await import("@/lib/stores.server");
+  const [mine, all] = await Promise.all([
+    resolveStoreScope(userId, null),
+    supabaseAdmin.from("stores").select("id"),
+  ]);
+  if (all.error || (all.data ?? []).some((s) => !mine.includes(s.id)))
+    return { status: "restricted" };
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.view;
   const view = await loadPayfastAccount();
   if (view.status === "ok") {

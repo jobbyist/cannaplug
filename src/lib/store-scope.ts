@@ -19,7 +19,8 @@ export const getStoredStoreId = (): string | null =>
 
 /** Same, but re-renders when the switcher changes. */
 export function useStoredStoreId(): string | null {
-  const [id, setId] = useState<string | null>(null);
+  // Read straight away, so a screen never loads "all stores" first and then the chosen one.
+  const [id, setId] = useState<string | null>(getStoredStoreId);
   useEffect(() => {
     setId(read());
     const on = () => setId(read());

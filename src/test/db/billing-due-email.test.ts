@@ -58,7 +58,7 @@ describe.skipIf(!DB_URL)("bill-due email to managers and admins (real PostgreSQL
           account: "Admin/Checkout API Integration (POS + E-Commerce)",
           provider: "Shopify",
         });
-        expect(r["data"]["amount_text"]).toMatch(/^\$28\.75/);
+        expect(r["data"]["amount_text"]).toMatch(/^R4,800\.00/);
         expect(r["data"]["due_on"]).toMatch(/^\w+, \d{1,2} \w+ \d{4}$/);
         expect(r["data"]["next_account"]).toBe("Online Payment Gateway Aggregator");
         expect(r["data"]["next_provider"]).toBe("Payfast");

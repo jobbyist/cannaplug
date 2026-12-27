@@ -64,7 +64,7 @@ export function PayfastAccountCard({ load = serverLoad }: { load?: AccountLoader
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="pf-account" className="font-display text-sm font-bold uppercase">
-          <Wallet size={14} className="mr-1 inline" /> PayFast account (online orders)
+          <Wallet size={14} className="mr-1 inline" /> PayFast account (all stores, online orders)
         </h2>
         <div className="flex items-center gap-2">
           <FeesDialog />
@@ -84,6 +84,13 @@ function AccountBody({ view }: { view: PayfastAccountView | null }) {
     return (
       <p className="text-xs text-muted-foreground">
         PayFast is not configured, so there is no PayFast balance to show.
+      </p>
+    );
+  if (view.status === "restricted")
+    return (
+      <p className="text-xs text-muted-foreground">
+        One PayFast account is shared by all stores. Only someone who works at every store can see
+        its balance.
       </p>
     );
   if (view.status === "needs_passphrase")

@@ -39,11 +39,19 @@ export const sastShort = (iso: string | null | undefined) =>
 const r2 = (v: unknown) => Math.round(n(v as number) * 100) / 100;
 
 export function reportTitle(r: SalesReport): string {
-  return r.from === r.to ? `Sales report ${r.from}` : `Sales report ${r.from} to ${r.to}`;
+  const store = r.stores?.length ? ` · ${r.stores.join(" + ")}` : "";
+  return `Sales report ${r.from === r.to ? r.from : `${r.from} to ${r.to}`}${store}`;
 }
 
 export function reportFileName(r: SalesReport, ext: "pdf" | "docx" | "xlsx" | "csv"): string {
-  return `cannaplug-sales-${r.from}${r.from === r.to ? "" : `-to-${r.to}`}.${ext}`;
+  // One store: its name goes in the file name, so two stores' files are never mixed up.
+  const store =
+    r.stores?.length === 1
+      ? `-${r.stores[0]!.toLowerCase()
+          .replace(/^cannaplug\s+/, "")
+          .replace(/[^a-z0-9]+/g, "-")}`
+      : "";
+  return `cannaplug-sales${store}-${r.from}${r.from === r.to ? "" : `-to-${r.to}`}.${ext}`;
 }
 
 export function reportTables(r: SalesReport): ReportTable[] {

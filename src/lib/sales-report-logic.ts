@@ -5,6 +5,8 @@ export type SalesReport = {
   from: string;
   to: string;
   generated_at: string;
+  /** The stores these numbers cover. */
+  stores?: string[] | null;
   total: Money;
   transactions: number;
   average_sale: Money;
@@ -191,6 +193,7 @@ const row = (cells: unknown[]) => cells.map(csvCell).join(",");
 export function salesReportCsv(r: SalesReport): string {
   const out: string[] = [];
   out.push(row(["Sales report", `${r.from} to ${r.to}`]));
+  if (r.stores?.length) out.push(row(["Store", r.stores.join(" + ")]));
   out.push(row(["Total sales", n(r.total).toFixed(2)]));
   out.push(row(["Transactions", r.transactions]));
   out.push(row(["Average sale", n(r.average_sale).toFixed(2)]));

@@ -39,7 +39,13 @@ const reference = z.string().trim().min(4).max(100).optional();
 
 export const getPosOverviewFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .handler(({ context }) => getPosOverview(context.userId));
+  .validator((d: { storeId?: string | null } | undefined) =>
+    z
+      .object({ storeId: z.string().uuid().nullish() })
+      .default({})
+      .parse(d ?? {}),
+  )
+  .handler(({ context, data }) => getPosOverview(context.userId, data.storeId ?? null));
 
 export const getDemoTillCatalogFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
@@ -262,8 +268,12 @@ export const refundPosSaleFn = createServerFn({ method: "POST" })
 
 export const findPosSaleFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])
-  .validator((d) => z.object({ receipt: z.string().trim().min(4).max(40) }).parse(d))
-  .handler(({ context, data }) => findPosSale(context.userId, data.receipt));
+  .validator((d) =>
+    z
+      .object({ receipt: z.string().trim().min(4).max(40), storeId: z.string().uuid().nullish() })
+      .parse(d),
+  )
+  .handler(({ context, data }) => findPosSale(context.userId, data.receipt, data.storeId ?? null));
 
 export const listBatchesFn = createServerFn({ method: "GET" })
   .middleware([friendlyStaffErrors, requireSupabaseAuth])

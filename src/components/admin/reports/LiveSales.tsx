@@ -111,7 +111,9 @@ export function LiveSales({ load }: { load?: ReportLoader }) {
   return (
     <section className="grid gap-4" aria-label="Live sales">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-sm font-bold uppercase">Today's sales</h2>
+        <h2 className="font-display text-sm font-bold uppercase">
+          Today's sales{r?.stores?.length ? ` · ${r.stores.join(" + ")}` : ""}
+        </h2>
         <span
           className="flex items-center gap-1.5 text-[0.7rem] text-muted-foreground"
           role="status"

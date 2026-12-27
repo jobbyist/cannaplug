@@ -1661,7 +1661,15 @@ export type Database = {
           updated_at?: string;
           user_id?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       webhook_events: {
         Row: {
@@ -4373,9 +4381,17 @@ export type Database = {
         Returns: number;
       };
       email_budget_status: { Args: Record<PropertyKey, never>; Returns: Json };
-      sales_report: { Args: { p_actor: string; p_from: string; p_to: string }; Returns: Json };
+      sales_report: {
+        Args: { p_actor: string; p_from: string; p_to: string; p_store?: string | null };
+        Returns: Json;
+      };
       sales_report_email: {
-        Args: { p_actor: string; p_day: string; p_idempotency_key: string };
+        Args: {
+          p_actor: string;
+          p_day: string;
+          p_idempotency_key: string;
+          p_store?: string | null;
+        };
         Returns: Json;
       };
       id_credits_summary: { Args: { p_actor: string }; Returns: Json };
