@@ -2424,3 +2424,8 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Tests:** 5 basket tests, 8 real-Postgres tests with a mutation check, rehearsal, `verify-release.sh`.
 - **Owner actions:** none for the release.
 - **Rollback:** redeploy the previous build; `supabase/rollbacks/20261227003000_tills_and_session_move_rollback.sql`.
+
+## 27 Dec 2026 — Security updates in build tools (fix/dependency-security)
+
+- **Purpose:** four critical notices published for packages used to build and test the site (Vite, seroval, shell-quote, cross-spawn). None ran on the live site: the copy of seroval it uses was already a fixed version. All four are now on fixed versions and the audit shows no critical notices.
+- **Files:** `package.json`, `bun.lock`. **Migrations:** none. **Tests:** `verify-release.sh --quick`. **Owner actions:** none. **Rollback:** redeploy the previous build.
