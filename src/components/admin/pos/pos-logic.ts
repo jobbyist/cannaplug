@@ -420,9 +420,14 @@ export const cashChangeCents = (receivedCents: number, cashTenderCents: number):
  * double-charging); a CHANGED request must get a fresh key (the server rejects key reuse with a
  * different payload). Keys are tied to a signature of the request.
  */
-export function createKeyStore(gen: () => string = () => crypto.randomUUID()) {
-  let current: { sig: string; key: string } | null = null;
+export function createKeyStore(
+  gen: () => string = () => crypto.randomUUID(),
+  initial: { sig: string; key: string } | null = null,
+) {
+  let current = initial;
   return {
+    /** The last signature and its key, so they can be remembered across a reload. */
+    current: () => current,
     keyFor(signature: string): string {
       if (!current || current.sig !== signature) current = { sig: signature, key: gen() };
       return current.key;

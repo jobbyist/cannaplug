@@ -37,6 +37,13 @@ import {
   voidPosSaleFn,
 } from "@/lib/pos.functions";
 import { StockControl } from "./StockControl";
+import {
+  forgetBasket,
+  forgetOldBaskets,
+  loadBasket,
+  lostOnTheWay,
+  saveBasket,
+} from "./basket-store";
 import { ReceiptActions } from "@/components/admin/receipts/ReceiptActions";
 import { DabWaiverDialog, type SignedWaiver } from "@/components/admin/waiver/DabWaiverDialog";
 import { IncidentDialog } from "@/components/admin/waiver/IncidentDialog";
@@ -118,6 +125,7 @@ export function PosPanel() {
   // Another admin tab sold, refunded or received stock, or changed a price: reload the catalogue quietly.
   // The basket on this screen is kept (it is re-checked against the new stock and prices).
   useAdminTabSync(["stock", "products"], () => void refresh());
+  useEffect(() => forgetOldBaskets(), []);
   const changed = useCallback(async () => {
     await refresh();
     notifyAdminTabs("stock");
@@ -181,7 +189,12 @@ export function PosPanel() {
         <OpenTill data={data} onChanged={changed} />
       ) : (
         <>
-          <SaleScreen data={data} session={data.mySession} onChanged={changed} />
+          <SaleScreen
+            key={data.mySession.id}
+            data={data}
+            session={data.mySession}
+            onChanged={changed}
+          />
           <div id="pos-sales" className="scroll-mt-24">
             <RecentSales data={data} session={data.mySession} onChanged={changed} />
           </div>
@@ -280,10 +293,7 @@ export function OpenTill({
       </p>
       {free.length === 0 && (
         <p className="mb-3 text-xs text-muted-foreground">
-          No free drawers.{" "}
-          {data.isManager
-            ? "Add one below."
-            : "Ask a manager to add a drawer or close an open session."}
+          No free tills. {demoOpen ? "Close the open one first." : "Add one below."}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -304,6 +314,7 @@ export function OpenTill({
               <option key={d.id} value={d.id}>
                 {d.name}
                 {d.location ? ` · ${d.location}` : ""}
+                {d.store_name ? ` · ${d.store_name}` : ""}
               </option>
             ))}
           </select>
@@ -326,9 +337,9 @@ export function OpenTill({
       <Button className="mt-4" onClick={() => void open()} disabled={busy || !drawerId}>
         Open till
       </Button>
-      {data.isManager && !demoOpen && (
+      {!demoOpen && (
         <div className="mt-6 border-t border-border pt-4">
-          <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Add a drawer</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Add a till</p>
           <div className="flex gap-2">
             <Input
               placeholder="e.g. Front counter"
@@ -449,23 +460,47 @@ export function SaleScreen({
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
-  const [lines, setLines] = useState<CartLine[]>([]);
-  const [tenders, setTenders] = useState<TenderRow[]>([]);
-  const [customer, setCustomer] = useState<PickedCustomer | null>(null);
+  // A sale being rung up survives a tab switch or a reload (never on the practice till).
+  const [saved] = useState(() => (demo ? null : loadBasket(session.id)));
+  const [lines, setLines] = useState<CartLine[]>(saved?.lines ?? []);
+  const [tenders, setTenders] = useState<TenderRow[]>(saved?.tenders ?? []);
+  const [customer, setCustomer] = useState<PickedCustomer | null>(saved?.customer ?? null);
   // A signed dab waiver for this sale (one waiver covers one person, one sale, the day it was signed).
-  const [waiver, setWaiver] = useState<SignedWaiver | null>(null);
+  const [waiver, setWaiver] = useState<SignedWaiver | null>(saved?.waiver ?? null);
   const [waiverOpen, setWaiverOpen] = useState(false);
   const [incidentOpen, setIncidentOpen] = useState(false);
   // The attached member's points and the rewards on offer (loaded from the database, read-only).
   const [memberRewards, setMemberRewards] = useState<PosCustomerRewards | null>(null);
-  const [orderDiscount, setOrderDiscount] = useState<DiscountInput | undefined>();
-  const [discountReason, setDiscountReason] = useState("");
-  const [cashReceived, setCashReceived] = useState("");
+  const [orderDiscount, setOrderDiscount] = useState<DiscountInput | undefined>(
+    saved?.orderDiscount,
+  );
+  const [discountReason, setDiscountReason] = useState(saved?.discountReason ?? "");
+  const [cashReceived, setCashReceived] = useState(saved?.cashReceived ?? "");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const keys = useRef(createKeyStore());
+  const keys = useRef(createKeyStore(undefined, saved?.attempt ?? null));
+  // A sale was sent but no answer came back: the basket is held exactly as sent until it is tried again.
+  const [unconfirmed, setUnconfirmed] = useState(saved?.unconfirmed ?? false);
+  const sending = useRef(false);
+  const basket = {
+    lines,
+    tenders,
+    customer,
+    waiver,
+    orderDiscount,
+    discountReason,
+    cashReceived,
+  };
+  const remember = (sent: boolean) => {
+    if (!demo)
+      saveBasket(session.id, { ...basket, attempt: keys.current.current(), unconfirmed: sent });
+  };
+  useEffect(() => {
+    remember(unconfirmed || sending.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- save whenever anything in the basket changes
+  }, [lines, tenders, customer, waiver, orderDiscount, discountReason, cashReceived, unconfirmed]);
 
   const isNew = useNewLook();
   const basketRef = useRef<HTMLDivElement>(null);
@@ -488,6 +523,8 @@ export function SaleScreen({
 
   // Keep the cart consistent with refreshed availability (display only; the server re-checks).
   useEffect(() => {
+    // An unconfirmed sale must go out again unchanged, or it would count as a new one.
+    if (unconfirmed) return;
     setLines((cur) =>
       cur.flatMap((l) => {
         // A custom item is not in the catalogue: it stays as typed.
@@ -504,10 +541,14 @@ export function SaleScreen({
           : [];
       }),
     );
-  }, [data.catalog]);
+  }, [data.catalog, unconfirmed]);
 
+  const rewardsFor = useRef(saved?.customer?.id ?? null);
   useEffect(() => {
-    setLines((cur) => (cur.some((l) => l.reward) ? cur.map(({ reward: _r, ...l }) => l) : cur));
+    // Rewards belong to one member: another member (or none) takes them off. A restored basket keeps its own.
+    if (rewardsFor.current !== (customer?.id ?? null))
+      setLines((cur) => (cur.some((l) => l.reward) ? cur.map(({ reward: _r, ...l }) => l) : cur));
+    rewardsFor.current = customer?.id ?? null;
     setMemberRewards(null);
     if (!customer) return;
     let alive = true;
@@ -629,6 +670,9 @@ export function SaleScreen({
     const key = keys.current.keyFor(
       salesSignature({ s: session.id, items, sendTenders, cid, od, reason, w: waiver?.id ?? null }),
     );
+    // Remembered before it is sent, so a reload halfway still knows this exact attempt.
+    sending.current = true;
+    remember(true);
     try {
       if (demo) {
         // Practice sale: worked out here, never sent anywhere.
@@ -668,6 +712,10 @@ export function SaleScreen({
           key,
         },
       });
+      // Sold: forget it here and now, even if this screen was left while the sale was going through.
+      sending.current = false;
+      if (loadBasket(session.id)?.attempt?.key === key) forgetBasket(session.id);
+      setUnconfirmed(false);
       setWaiver(null);
       const received = parseCents(cashReceived);
       setReceipt({ ...res, cashReceivedCents: received } as Receipt);
@@ -689,9 +737,14 @@ export function SaleScreen({
       const m = errMsg(e);
       // A waiver the database refused (used already, wrong day) cannot be reused: ask for a new one.
       if (/waiver/i.test(m)) setWaiver(null);
-      setError(m);
+      const lost = !demo && lostOnTheWay(e);
+      sending.current = false;
+      setUnconfirmed(lost);
+      if (!lost) remember(false);
+      setError(lost ? null : m);
     } finally {
       inFlight.current = false;
+      sending.current = false;
       setBusy(false);
     }
   };
@@ -900,6 +953,8 @@ export function SaleScreen({
                   setTenders([]);
                   setOrderDiscount(undefined);
                   setDiscountReason("");
+                  setCashReceived("");
+                  setUnconfirmed(false);
                   focusSearch();
                 }}
               >
@@ -1379,6 +1434,16 @@ export function SaleScreen({
                     </Button>
                   </div>
                 )}
+              </div>
+            )}
+            {unconfirmed && !busy && (
+              <div
+                role="alert"
+                className="mt-3 rounded-lg border border-accent bg-accent/10 px-4 py-3 text-xs text-foreground"
+              >
+                <b>This sale was sent, but no answer came back.</b> Check the internet connection,
+                then press Complete sale again without changing the basket. It can only be recorded
+                once.
               </div>
             )}
             <Button

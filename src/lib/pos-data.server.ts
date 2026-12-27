@@ -92,6 +92,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_amount: "Invalid amount",
   invalid_input: "Check the details and try again",
   expense_not_found: "That expense was not found",
+  drawer_name_taken: "This store already has a till with that name. Choose another name.",
   already_voided: "That expense was already removed",
   forbidden: "You do not have permission for this action",
   not_pending: "Nothing to approve on that session",
@@ -278,6 +279,13 @@ export async function getPosOverview(userId: string, storeId: string | null = nu
   ]);
   for (const r of [drawersRes, openRes, productsRes]) if (r.error) throw friendlyPosError(r.error);
 
+  const storeNames = new Map<string, string>();
+  if (new Set((drawersRes.data ?? []).map((d) => d.store_id)).size > 1) {
+    const names = await supabaseAdmin.from("stores").select("id,name").in("id", storeIds);
+    if (names.error) throw friendlyPosError(names.error);
+    for (const s of names.data) storeNames.set(s.id, s.name);
+  }
+
   // Only tills at the stores in view, so one store's sales never show while working in the other.
   const myDrawerIds = new Set((drawersRes.data ?? []).map((d) => d.id));
   const openSessions = (openRes.data ?? []).filter((s) => myDrawerIds.has(s.drawer_id));
@@ -410,6 +418,8 @@ export async function getPosOverview(userId: string, storeId: string | null = nu
     isManager,
     drawers: (drawersRes.data ?? []).map((d) => ({
       ...d,
+      // Shown only when tills of more than one store are on offer, so a till is not opened at the wrong store.
+      store_name: storeNames.get(d.store_id) ?? null,
       in_use: openSessions.some((s) => s.drawer_id === d.id),
       carried_float: carried.get(d.id) ?? null,
     })),
@@ -904,7 +914,7 @@ export async function upsertDrawer(
   },
 ) {
   if (!input.drawerId && !input.storeId) {
-    await assertRole(userId, "manager");
+    await assertRole(userId, "budtender");
     if ((await resolveStoreScope(userId, null)).length > 1)
       throw new Error("Choose the store at the top of the page first, then add its till.");
   }

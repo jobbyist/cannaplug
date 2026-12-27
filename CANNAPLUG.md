@@ -2415,3 +2415,12 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **How:** both looks draw the same panels. `shell/look.ts` says which look is on; `shell/kit.tsx` has the shared parts. The classic look was compared before and after on all 23 tabs: unchanged. No server, role, shortcut or address changes. **Migrations:** none.
 - **Tests:** `admin-tabs-redesign.test.tsx`; every tab checked for overflow and text contrast on laptop (1366×768) and phone, light and dark.
 - **Rollback:** staff can switch to the classic view at once; or redeploy the previous build.
+
+## 27 Dec 2026 — Budtenders add tills, the basket is remembered, moving a session to its real store (feat/mvp-till-basket-and-tills)
+
+- **Purpose:** (1) Any budtender can add a till at a store they work at; renaming a till or switching it off stays with managers. Till names are now unique per store, so both stores can have a "Front counter". When someone could open a till at more than one store, each till shows its store. (2) The till basket (products, payments, customer, discount) survives a tab switch, a refresh or a crash, per till session, in that browser. If a sale was sent and no answer came back, the till says so and holds the basket unchanged; pressing Complete sale again uses the same key, so it can only be recorded once, even after a reload. (3) `pos_move_session` lets an admin move a closed till session, with its sales and stock, to the store it was really worked at. Money, receipt numbers and cash counts do not change; receipts and reports follow the store. It can be moved back.
+- **Files:** `pos/PosPanel.tsx`, `pos/basket-store.ts`, `pos/pos-logic.ts`, `lib/pos.functions.ts`, `lib/pos-data.server.ts`, tests.
+- **Migration:** `20261227003000_tills_and_session_move` (mirror `0103`), rollback and rehearsal included. A sale's store and a session's till are now protected from any other change.
+- **Tests:** 5 basket tests, 8 real-Postgres tests with a mutation check, rehearsal, `verify-release.sh`.
+- **Owner actions:** none for the release.
+- **Rollback:** redeploy the previous build; `supabase/rollbacks/20261227003000_tills_and_session_move_rollback.sql`.

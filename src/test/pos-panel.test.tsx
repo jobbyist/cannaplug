@@ -89,6 +89,7 @@ async function ready() {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
   Object.values(server).forEach((f) => f.mockReset());
   server.getPosOverviewFn.mockResolvedValue(overview);
   server.getPosCustomerRewardsFn.mockResolvedValue({ points: 0, rewards: [] });
@@ -96,12 +97,90 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
+describe("the basket survives leaving the page", () => {
+  const press = async (user: ReturnType<typeof userEvent.setup>, search: HTMLElement) => {
+    await user.type(search, "gelato{Enter}");
+    await user.keyboard("{F4}");
+    await user.keyboard("{F9}");
+  };
+
+  it("keeps products and payments after a tab switch or a reload, and forgets them once sold", async () => {
+    const { user, search } = await ready();
+    await user.type(search, "2*gelato{Enter}");
+    await user.keyboard("{F4}");
+    cleanup();
+    const again = await ready();
+    expect(screen.queryByText("Search and press Enter to add products.")).toBeNull();
+    again.search.focus();
+    await again.user.keyboard("{F9}");
+    await waitFor(() => expect(server.completePosSaleFn).toHaveBeenCalledTimes(1));
+    expect(server.completePosSaleFn.mock.calls[0]![0].data).toMatchObject({
+      sessionId: "s1",
+      items: [{ product_id: "p1", quantity: 2 }],
+      tenders: [{ method: "cash", amount: "100.00" }],
+    });
+    await screen.findByText(/POS-260929-000001/);
+    cleanup();
+    await ready();
+    expect(screen.getByText("Search and press Enter to add products.")).toBeTruthy();
+  });
+
+  it("sends a sale that got no answer again with the same key, even after a reload and a stock change", async () => {
+    server.completePosSaleFn.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { user, search } = await ready();
+    await press(user, search);
+    await screen.findByText(/no answer came back/);
+    cleanup();
+    // The first attempt did go through, so the stock is now gone: the basket must still go out unchanged.
+    server.getPosOverviewFn.mockResolvedValue({
+      ...overview,
+      catalog: overview.catalog.map((p) => ({ ...p, available: 0 })),
+    });
+    const again = await ready();
+    expect(screen.getByText(/no answer came back/)).toBeTruthy();
+    again.search.focus();
+    await again.user.keyboard("{F9}");
+    await waitFor(() => expect(server.completePosSaleFn).toHaveBeenCalledTimes(2));
+    const [first, second] = server.completePosSaleFn.mock.calls.map((c) => c[0].data);
+    expect(second).toEqual(first);
+    await waitFor(() => expect(screen.queryByText(/no answer came back/)).toBeNull());
+  });
+
+  it("a sale the server refused is not marked as unconfirmed", async () => {
+    server.completePosSaleFn.mockRejectedValueOnce(new Error("Not enough stock"));
+    const { user, search } = await ready();
+    await press(user, search);
+    await screen.findByText("Not enough stock");
+    cleanup();
+    await ready();
+    expect(screen.queryByText(/no answer came back/)).toBeNull();
+    expect(screen.queryByText("Search and press Enter to add products.")).toBeNull();
+  });
+
+  it("another till session starts with an empty basket", async () => {
+    const { user, search } = await ready();
+    await user.type(search, "gelato{Enter}");
+    cleanup();
+    server.getPosOverviewFn.mockResolvedValue({
+      ...overview,
+      mySession: { ...overview.mySession, id: "s2" },
+    });
+    await ready();
+    expect(screen.getByText("Search and press Enter to add products.")).toBeTruthy();
+  });
+
+  it("ignores a damaged saved basket", async () => {
+    window.localStorage.setItem("cannaplug.till.basket.s1", '{"lines":[{}]}');
+    await ready();
+    expect(screen.getByText("Search and press Enter to add products.")).toBeTruthy();
+  });
+});
+
 describe("adding a store's first till", () => {
-  it("puts the till in the store chosen in the switcher", async () => {
+  it("lets a budtender add a till, at the store chosen in the switcher", async () => {
     window.localStorage.setItem("cannaplug.admin.store", "store-2");
     server.getPosOverviewFn.mockResolvedValue({
       ...overview,
-      isManager: true,
       mySession: null,
       drawers: [],
     });
