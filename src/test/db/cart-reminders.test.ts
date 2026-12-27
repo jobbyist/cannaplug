@@ -273,7 +273,7 @@ describe.skipIf(!DB_URL)("cart reminders (real PostgreSQL)", () => {
     ).toBe(false);
   });
 
-  describe("double points on the order that follows the second email", () => {
+  describe("double points promised by second emails sent before the offer ended (27 Dec 2026)", () => {
     const collect = (u: string, p: string) =>
       rpc(
         sql,
@@ -320,6 +320,13 @@ describe.skipIf(!DB_URL)("cart reminders (real PostgreSQL)", () => {
       await save(first, [{ product_id: await product(), quantity: 1 }]);
       await sql`UPDATE public.member_carts SET reminder_1_at = '2026-10-02T10:00:00Z' WHERE user_id = ${first}`;
       expect(await earned(first, "2026-10-03T10:00:00Z")).toBe(10); // only the second email carries the offer
+    });
+
+    it("a second email sent after the offer ended earns normal points", async () => {
+      const u = await mkMember(sql);
+      await save(u, [{ product_id: await product(), quantity: 1 }]);
+      await sql`UPDATE public.member_carts SET reminder_2_at = '2026-12-27 16:00:00+02' WHERE user_id = ${u}`;
+      expect(await earned(u, "2026-12-28T10:00:00Z")).toBe(10);
     });
 
     it("never doubles points on an order that is not for collection", async () => {

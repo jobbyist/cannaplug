@@ -100,13 +100,12 @@ function PrivacyPolicyPage() {
               <p>
                 <strong>Basket reminders.</strong> If you have an account and leave items in your
                 basket, we may email you up to two reminders about that basket: one after a few
-                hours and, if the basket is still there a day later, a second that may include an
-                offer such as bonus loyalty points. We send these to you as an existing customer,
-                using the email address you gave us when you signed up, in line with section 69(3)
-                of POPIA. We only promote our own similar products, we do not send them overnight,
-                and every email contains a one-click link to unsubscribe. Unsubscribing stops basket
-                reminders at once. It does not affect order, payment or account emails, which we
-                must send to run your orders.
+                hours and, if the basket is still there a day later, a second and last one. We send
+                these to you as an existing customer, using the email address you gave us when you
+                signed up, in line with section 69(3) of POPIA. We only promote our own similar
+                products, we do not send them overnight, and every email contains a one-click link
+                to unsubscribe. Unsubscribing stops basket reminders at once. It does not affect
+                order, payment or account emails, which we must send to run your orders.
               </p>
             </>
           ),
