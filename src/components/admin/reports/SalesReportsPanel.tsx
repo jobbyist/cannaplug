@@ -383,7 +383,7 @@ export function SalesReportsPanel({
                       />
                       <Tooltip formatter={(value: number) => rand(value)} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="Till" stackId="s" fill="#0B3D20" />
+                      <Bar dataKey="Till" stackId="s" fill="var(--chart-till)" />
                       <Bar dataKey="Online" stackId="s" fill="#D4AF37" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -398,7 +398,7 @@ export function SalesReportsPanel({
                     <XAxis dataKey="hour" tickLine={false} axisLine={false} fontSize={10} />
                     <YAxis tickLine={false} axisLine={false} fontSize={10} />
                     <Tooltip formatter={(value: number) => rand(value)} />
-                    <Bar dataKey="Till" stackId="s" fill="#0B3D20" />
+                    <Bar dataKey="Till" stackId="s" fill="var(--chart-till)" />
                     <Bar dataKey="Online" stackId="s" fill="#D4AF37" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

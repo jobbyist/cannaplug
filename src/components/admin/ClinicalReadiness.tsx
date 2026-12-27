@@ -27,7 +27,10 @@ export function ReadinessChecklist() {
             {i.ok ? (
               <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-primary" />
             ) : (
-              <CircleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" />
+              <CircleAlert
+                size={16}
+                className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-400"
+              />
             )}
             <span>
               <span className={i.ok ? "text-muted-foreground" : "font-medium"}>{i.label}</span>

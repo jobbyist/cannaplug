@@ -10,9 +10,9 @@ export type AttentionItem = {
 };
 
 const TONE: Record<AttentionItem["tone"], string> = {
-  amber: "bg-[#FEF3E2] text-[#8A5200]",
-  red: "bg-[#FDECEC] text-[#9F1D14]",
-  blue: "bg-[#E8F0FE] text-[#1D4ED8]",
+  amber: "bg-[#FEF3E2] text-[#8A5200] dark:bg-amber-400/15 dark:text-amber-300",
+  red: "bg-[#FDECEC] text-[#9F1D14] dark:bg-red-400/15 dark:text-red-300",
+  blue: "bg-[#E8F0FE] text-[#1D4ED8] dark:bg-blue-400/15 dark:text-blue-300",
 };
 
 /**
@@ -40,9 +40,9 @@ export function AdminHome({
 }) {
   const ICON: Record<string, [LucideIcon, string]> = {
     sale: [Plus, "bg-primary text-primary-foreground"],
-    points: [Gift, "bg-[#FBF3D8] text-[#6B5000]"],
+    points: [Gift, "bg-[#FBF3D8] text-[#6B5000] dark:bg-amber-300/15 dark:text-amber-200"],
     stock: [Boxes, "bg-primary/10 text-primary"],
-    cashup: [Wallet, "bg-[#E8F0FE] text-[#1D4ED8]"],
+    cashup: [Wallet, "bg-[#E8F0FE] text-[#1D4ED8] dark:bg-blue-400/15 dark:text-blue-300"],
   };
   const today = new Date().toLocaleDateString("en-ZA", {
     weekday: "long",
@@ -126,7 +126,7 @@ export function AdminHome({
                     key={a.label}
                     href={hrefFor(a.tab)}
                     onClick={(e) => open(e, a.tab)}
-                    className="flex min-h-[5.5rem] flex-col justify-between gap-2 rounded-xl border border-border bg-[#F8FAF8] p-3 text-sm font-semibold hover:border-primary"
+                    className="flex min-h-[5.5rem] flex-col justify-between gap-2 rounded-xl border border-border bg-[#F8FAF8] p-3 dark:bg-muted text-sm font-semibold hover:border-primary"
                   >
                     <span className={`grid h-9 w-9 place-items-center rounded-lg ${tone}`}>
                       <Icon size={18} aria-hidden />

@@ -114,7 +114,7 @@ export function CustomerPicker({
                     {h.full_name ?? "Unnamed"}
                     {h.is_staff && <StaffBadge />}
                     {h.id_status === "provisional" && (
-                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.6rem] font-semibold uppercase text-amber-700">
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.6rem] font-semibold uppercase text-amber-700 dark:text-amber-300">
                         ID provisionally approved
                       </span>
                     )}

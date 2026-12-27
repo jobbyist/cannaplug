@@ -72,7 +72,7 @@ const ALL = "__all__";
 
 const STATUS_STYLE: Record<StockStatus, string> = {
   out: "border-destructive/30 bg-destructive/10 text-destructive",
-  low: "border-amber-500/30 bg-amber-500/10 text-amber-700",
+  low: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   ok: "border-primary/30 bg-primary/10 text-primary",
   untracked: "border-border bg-muted text-muted-foreground",
 };
@@ -106,7 +106,11 @@ function StatCard({
   onClick?: () => void;
 }) {
   const toneCls =
-    tone === "danger" ? "text-destructive" : tone === "warn" ? "text-amber-600" : "text-primary";
+    tone === "danger"
+      ? "text-destructive"
+      : tone === "warn"
+        ? "text-amber-700 dark:text-amber-400"
+        : "text-primary";
   const body = (
     <>
       <span className="flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">

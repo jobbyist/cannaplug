@@ -19,6 +19,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { NEW_LABELS, groupOf, type NavGroupId, type visibleGroups } from "@/lib/admin-ui";
 
@@ -216,7 +217,7 @@ export function AdminShell(p: AdminShellProps) {
         <ArrowLeftRight size={16} aria-hidden /> Switch to classic view
       </button>
       <div className="flex items-center gap-3 px-1 py-1">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#D4AF37] text-xs font-bold text-primary">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#D4AF37] text-xs font-bold text-[#0B3D20]">
           {(p.user.name || "S").slice(0, 2).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1 leading-tight">
@@ -260,12 +261,16 @@ export function AdminShell(p: AdminShellProps) {
     ) : null;
 
   return (
-    <div className="admin-v2 flex min-h-dvh bg-[#F4F6F4] text-foreground">
+    <div className="admin-v2 flex min-h-dvh bg-[#F4F6F4] text-foreground dark:bg-background">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-card lg:flex xl:w-60 2xl:w-64">
         <div className="flex items-center gap-2 px-5 pb-3 pt-5 short:pb-2 short:pt-3">
           <Link to="/" aria-label="CannaPlug home">
-            <img src={p.logo} alt="CannaPlug" className="h-6 w-auto" />
+            <img
+              src={p.logo}
+              alt="CannaPlug"
+              className="h-6 w-auto dark:brightness-0 dark:invert"
+            />
           </Link>
           <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
             Admin
@@ -282,13 +287,18 @@ export function AdminShell(p: AdminShellProps) {
         {/* Top bar */}
         <header className="z-30 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:sticky lg:top-0 sm:gap-3 sm:px-6 lg:short:py-2 xl:px-8">
           <Link to="/" aria-label="CannaPlug home" className="lg:hidden">
-            <img src={p.logo} alt="CannaPlug" className="h-5 w-auto" />
+            <img
+              src={p.logo}
+              alt="CannaPlug"
+              className="h-5 w-auto dark:brightness-0 dark:invert"
+            />
           </Link>
           <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-xl sm:flex-1">
             {p.search}
           </div>
           <span className="flex-1 sm:hidden" />
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-foreground hover:bg-muted" />
             {p.bell}
             {p.canSell && (
               <a
@@ -349,7 +359,7 @@ export function AdminShell(p: AdminShellProps) {
       {/* Phone / tablet bottom bar */}
       <nav
         aria-label="Admin quick menu"
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex h-16 max-w-lg items-center justify-around rounded-[1.35rem] bg-card px-1 shadow-[0_8px_24px_rgba(11,61,32,0.16)] lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex h-16 max-w-lg items-center justify-around rounded-[1.35rem] bg-card px-1 shadow-[0_8px_24px_rgba(11,61,32,0.16)] dark:border dark:border-border dark:shadow-[0_8px_24px_rgba(0,0,0,0.5)] lg:hidden"
       >
         {bottomItem("overview", "Home", Home)}
         {bottomItem("orders", "Orders", ClipboardList)}

@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleUserRound,
+  BriefcaseBusiness,
   Clock3,
   Headphones,
   Instagram,
@@ -61,6 +62,7 @@ import { PWA_ENABLED } from "@/lib/pwa/flag";
 import { rand, useCart } from "@/lib/cart";
 import { getHomeCatalogueFn } from "@/lib/admin.functions";
 import { useAuth } from "@/hooks/useAuth";
+import { useStaffLink } from "@/hooks/useStaffLink";
 import heroImage from "@/assets/cannaplug-hero.jpg";
 import categoryImage from "@/assets/cannaplug-categories.jpg";
 import productImage from "@/assets/cannaplug-products.jpg";
@@ -312,6 +314,7 @@ function MobileNav({
   /** Opens the "Report a bug" popup (the menu closes first). */
   onReportBug: () => void;
 }) {
+  const staff = useStaffLink();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -398,6 +401,13 @@ function MobileNav({
                 </div>
               </div>
               <nav className="mobile-nav-secondary">
+                {staff && (
+                  <a href="/admin" onClick={onClose}>
+                    <BriefcaseBusiness size={19} />
+                    <span>Admin</span>
+                    <ChevronRight size={17} />
+                  </a>
+                )}
                 <a href="/#contact" onClick={onClose}>
                   <MessageCircle size={19} />
                   <span>Contact the team</span>
@@ -456,6 +466,7 @@ export function Header() {
   const navigate = useNavigate();
   const { count } = useCart();
   const { user } = useAuth();
+  const staff = useStaffLink();
   useEffect(() => scrollY.on("change", (value) => setCompact(value > 80)), [scrollY]);
   const links: [string, string][] = [
     ["Home", "/"],
@@ -508,6 +519,16 @@ export function Header() {
             >
               <CircleUserRound size={20} />
             </a>
+            {staff && (
+              <a
+                className="header-icon-link desktop-icon"
+                aria-label="Open admin"
+                title="Admin"
+                href="/admin"
+              >
+                <BriefcaseBusiness size={20} />
+              </a>
+            )}
             <ThemeToggle />
             <CartDrawer
               trigger={

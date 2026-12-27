@@ -94,7 +94,7 @@ function AccountLogo({ account }: { account: BillingAccount }) {
       {src ? (
         <img src={src} alt={account.provider} className="max-h-11 max-w-[6.25rem] object-contain" />
       ) : (
-        <span className="text-center text-[0.65rem] font-bold leading-tight text-muted-foreground">
+        <span className="text-center text-[0.65rem] font-bold leading-tight text-[#4B5563]">
           {account.provider}
         </span>
       )}

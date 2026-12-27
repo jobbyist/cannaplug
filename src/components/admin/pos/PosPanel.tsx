@@ -684,7 +684,7 @@ export function SaleScreen({
                     {rand(p.price_rand)}
                   </span>
                   <span
-                    className={`block text-[0.7rem] ${p.available <= 0 ? "text-destructive" : p.available <= 5 ? "text-amber-600" : "text-muted-foreground"}`}
+                    className={`block text-[0.7rem] ${p.available <= 0 ? "text-destructive" : p.available <= 5 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
                   >
                     {p.available <= 0 ? "Out of stock" : `${formatQty(p.available)} available`}
                   </span>
@@ -1175,7 +1175,7 @@ export function SaleScreen({
             <div className="mt-3 flex justify-between text-xs">
               <span className="text-muted-foreground">Tendered {money(status.sumCents)}</span>
               {status.remainingCents > 0 && (
-                <span className="font-semibold text-amber-600">
+                <span className="font-semibold text-amber-700 dark:text-amber-400">
                   Remaining {money(status.remainingCents)}
                 </span>
               )}
@@ -1311,7 +1311,7 @@ function ReceiptCard({
         <p className="mt-1 text-xs text-primary">+{loyalty.points} loyalty points credited.</p>
       )}
       {loyalty.pending && (
-        <p className="mt-1 text-xs text-amber-600">
+        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
           Sale saved. Loyalty points will be credited on retry.
         </p>
       )}

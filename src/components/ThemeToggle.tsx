@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export function ThemeToggle() {
+export function ThemeToggle({
+  className = "header-icon-link theme-toggle",
+}: { className?: string } = {}) {
   const [dark, setDark] = useState(false);
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
   const toggle = () => {
@@ -17,7 +19,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="header-icon-link theme-toggle"
+      className={className}
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={dark}
