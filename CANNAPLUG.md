@@ -2429,3 +2429,10 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 
 - **Purpose:** four critical notices published for packages used to build and test the site (Vite, seroval, shell-quote, cross-spawn). None ran on the live site: the copy of seroval it uses was already a fixed version. All four are now on fixed versions and the audit shows no critical notices.
 - **Files:** `package.json`, `bun.lock`. **Migrations:** none. **Tests:** `verify-release.sh --quick`. **Owner actions:** none. **Rollback:** redeploy the previous build.
+
+## 27 Dec 2026 — Home redesigned, one weekly chart (feat/mvp-home-overview)
+
+- **Purpose:** under the new greeting, Home still showed the old Overview, with two "last 7 days" charts and the same totals twice. It now follows the approved Home board: a sales card first (Today, 7 days, Month, All time; till, online and payment methods), then what needs attention and quick actions, one weekly chart, latest sales, recent online orders, best sellers, shop totals, basket reminders and activity. A store with no sales gets plain words instead of empty charts. Month and all-time money stay with managers and admins. The classic view is unchanged.
+- **Files:** `admin/overview/HomeOverview.tsx` (new), `shell/AdminHome.tsx`, `routes/admin.tsx`, tests. **Migrations:** none.
+- **Tests:** `home-overview.test.tsx`; checked on phone, tablet and laptop in light and dark; `verify-release.sh`. **Owner actions:** none.
+- **Rollback:** redeploy the previous build.

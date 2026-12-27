@@ -92,6 +92,14 @@ vi.mock("@/components/admin/pwa/useStaffPush", () => ({
   }),
 }));
 vi.mock("@/components/admin/overview/OverviewPanel", () => ({ OverviewPanel: stub("overview") }));
+vi.mock("@/components/admin/overview/HomeOverview", () => ({
+  HomeOverview: ({ needs }: { needs: React.ReactNode }) => (
+    <>
+      {needs}
+      <div data-testid="panel-overview">overview</div>
+    </>
+  ),
+}));
 vi.mock("@/components/admin/pos/PosPanel", () => ({ PosPanel: stub("pos") }));
 vi.mock("@/components/admin/orders/OrdersPanel", () => ({ OrdersPanel: stub("orders") }));
 vi.mock("@/components/admin/NotificationsBell", () => ({

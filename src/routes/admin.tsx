@@ -94,6 +94,7 @@ import { CustomersPanel } from "@/components/admin/CustomersPanel";
 import { OrdersPanel } from "@/components/admin/orders/OrdersPanel";
 import { statusLabel } from "@/components/admin/orders/orders-logic";
 import { OverviewPanel } from "@/components/admin/overview/OverviewPanel";
+import { HomeOverview } from "@/components/admin/overview/HomeOverview";
 import { SearchFocus } from "@/components/admin/SearchFocus";
 import { useAttentionCounts } from "@/hooks/useAttentionCounts";
 import { useStaffRoleSync } from "@/hooks/useStaffRoleSync";
@@ -424,16 +425,16 @@ function AdminPage() {
     badge: badges[i.id],
   }));
 
+  const overviewProps = {
+    canSeeMoney: atLeast(role, "manager"),
+    onViewOrders: () => setTab("orders"),
+    onSelectOrder: (id: string) => {
+      void getAdminOrderFn({ data: { orderId: id } }).then(setSelectedOrder);
+      setTab("orders");
+    },
+  };
   const overviewPanel = dashboard ? (
-    <OverviewPanel
-      dashboard={dashboard}
-      canSeeMoney={atLeast(role, "manager")}
-      onViewOrders={() => setTab("orders")}
-      onSelectOrder={(id) => {
-        void getAdminOrderFn({ data: { orderId: id } }).then(setSelectedOrder);
-        setTab("orders");
-      }}
-    />
+    <OverviewPanel dashboard={dashboard} {...overviewProps} />
   ) : null;
 
   const renderPanels = (overviewSlot: ReactNode) => (
@@ -721,8 +722,15 @@ function AdminPage() {
               onOpen={goTab}
               hrefFor={hrefFor}
               alerts={<PushCard push={push} pwa={pwa} compact />}
+              overview={(needs) => (
+                <HomeOverview
+                  dashboard={dashboard}
+                  needs={needs}
+                  {...overviewProps}
+                  onViewReports={can("reports") ? () => goTab("reports") : undefined}
+                />
+              )}
             >
-              {overviewPanel}
               {push.state === "on" && <PushCard push={push} pwa={pwa} />}
             </AdminHome>,
           )}
