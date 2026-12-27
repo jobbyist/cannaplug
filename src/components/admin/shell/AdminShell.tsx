@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AdminLook } from "@/components/admin/shell/kit";
 import { cn } from "@/lib/utils";
 import { NEW_LABELS, groupOf, type NavGroupId, type visibleGroups } from "@/lib/admin-ui";
 
@@ -205,6 +206,10 @@ export function AdminShell(p: AdminShellProps) {
   const badgeOf = (tab: string) =>
     p.groups.flatMap((g) => g.tabs).find((t) => t.id === tab)?.badge ?? 0;
   const title = NEW_LABELS[p.active] ?? "";
+  // Where the open tab puts its one-line summary and its main actions (see kit.tsx).
+  const [line, setLine] = useState<HTMLElement | null>(null);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  const slots = useMemo(() => ({ line, actions }), [line, actions]);
 
   const footer = (
     <div className="flex flex-col gap-2 lg:short:gap-1">
@@ -341,9 +346,13 @@ export function AdminShell(p: AdminShellProps) {
 
         <main className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 lg:pb-10 lg:short:pt-4 xl:px-8">
           {p.active !== "overview" && title && (
-            <h1 className="mb-5 font-display text-2xl font-bold text-primary lg:short:mb-3">
-              {title}
-            </h1>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:short:mb-3">
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold text-primary">{title}</h1>
+                <div ref={setLine} className="text-sm text-muted-foreground empty:hidden" />
+              </div>
+              <div ref={setActions} className="flex flex-wrap gap-2 empty:hidden" />
+            </div>
           )}
           <div
             className={cn(
@@ -351,7 +360,7 @@ export function AdminShell(p: AdminShellProps) {
               p.active !== "overview" && title && "admin-panel",
             )}
           >
-            {p.children}
+            <AdminLook.Provider value={slots}>{p.children}</AdminLook.Provider>
           </div>
         </main>
       </div>
