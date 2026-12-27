@@ -2385,3 +2385,11 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 - **Purpose:** the owner does not want the second basket reminder to promise double Plug points. The email is now a plain last reminder and the points rule is off. Members emailed the offer before 16:00 on 27 December keep it for the 48 hours they were promised. The privacy policy no longer mentions an offer.
 - **Files:** `lib/notifications/templates.ts`, `routes/privacy-policy.tsx`, tests. **Migration:** `20261227000500_cart_reminder_no_bonus` (mirror `0100`), rollback and rehearsal included.
 - **Rollback:** redeploy the previous build; `supabase/rollbacks/20261227000500_cart_reminder_no_bonus_rollback.sql`.
+
+## 27 Dec 2026 — Sales history split by store, Shopify licences (feat/mvp-store-sales-separation)
+
+- **Purpose:** each store shows only its own sales. Reports, live sales, the till overview, receipt search and re-print, Payments, exports and the daily sales email now follow the chosen store. Staff who work at one store cannot read the other store's sales, even directly from the database. Voids, refunds, in-store payments and EFT decisions check the store too. Admins can still choose either store or all stores.
+- **Shopify billing:** 2 licences at R2,400 each, billed yearly (R4,800), replace the $28.75 every 30 days. Paid 30 November 2026, renews 30 November 2027. Older dollar payments stay in the history.
+- **Migrations:** `20261227001000_store_sales_separation` (mirror `0101`), `20261227002000_billing_shopify_licences` (mirror `0102`); rollbacks and rehearsals included. Apply both before this build goes live.
+- **Tests:** 1252 unit, 887 real-Postgres (7 new, with a mutation check), both rehearsals, `verify-release.sh`.
+- **Rollback:** redeploy the previous build, then run the two rollback files.

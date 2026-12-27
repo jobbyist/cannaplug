@@ -101,6 +101,7 @@ describe.skipIf(!DB_URL)("bill-due email to managers and admins (real PostgreSQL
     await inRollback(async (tx) => {
       const manager = await mkUser(tx, "manager");
       const today = await sastToday(tx);
+      await tx`UPDATE public.billing_accounts SET recur_kind = 'every_days', recur_n = 30 WHERE slug = 'shopify-admin-api'`;
       await dueTomorrow(tx, "shopify-admin-api", today);
       await tx`UPDATE public.billing_accounts SET status = 'paused' WHERE slug = 'payfast-gateway'`;
       await tx`SELECT public.billing_due_alerts_refresh()`;
