@@ -903,6 +903,11 @@ export async function upsertDrawer(
     storeId?: string | null;
   },
 ) {
+  if (!input.drawerId && !input.storeId) {
+    await assertRole(userId, "manager");
+    if ((await resolveStoreScope(userId, null)).length > 1)
+      throw new Error("Choose the store at the top of the page first, then add its till.");
+  }
   return unwrap(
     await supabaseAdmin.rpc("pos_upsert_drawer", {
       p_actor: userId,

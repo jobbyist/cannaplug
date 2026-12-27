@@ -221,8 +221,15 @@ export function OpenTill({
     setBusy(true);
     setError(null);
     try {
+      // The till belongs to the store chosen in the switcher; the server refuses it if that is not clear.
       await upsertDrawerFn({
-        data: { drawerId: null, name: newName, location: null, isActive: true },
+        data: {
+          drawerId: null,
+          name: newName.trim(),
+          location: null,
+          isActive: true,
+          storeId: getStoredStoreId(),
+        },
       });
       setNewName("");
       await onChanged();
