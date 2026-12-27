@@ -208,6 +208,36 @@ describe.skipIf(!DB_URL)("store sales separation (real PostgreSQL)", () => {
     ).toBe(1);
   });
 
+  it("refund lines, payouts, payment events and order history follow the store too", async () => {
+    await sql`INSERT INTO public.payment_events (provider, provider_event_id, order_id, amount, outcome)
+              VALUES ('manual', ${`sep-${tag}`}, ${mainOrder}, 100, 'test')`;
+    const seen = async (actor: string) => {
+      const rows = (await asUser(
+        sql,
+        actor,
+        ((tx: Sql) => tx`SELECT
+        (SELECT count(*)::int FROM public.pos_refund_items) AS raw_lines,
+        (SELECT count(*)::int FROM public.pos_refund_payouts) AS payouts,
+        (SELECT count(*)::int FROM public.payment_events WHERE order_id = ${mainOrder}) AS events,
+        (SELECT count(*)::int FROM public.order_status_history WHERE order_id = ${mainOrder}) AS history,
+        (SELECT count(*)::int FROM public.stock_reservations WHERE order_id = ${mainOrder}) AS holds`) as never,
+      )) as unknown;
+      return (rows as Record<string, number>[])[0]!;
+    };
+    // The second store has exactly the one refund made above, and nothing from the main store's order.
+    expect(await seen(store2Manager)).toMatchObject({
+      raw_lines: 1,
+      payouts: 1,
+      events: 0,
+      history: 0,
+      holds: 0,
+    });
+    const boss = await seen(admin);
+    expect(boss["events"]).toBeGreaterThan(0);
+    expect(boss["history"]).toBeGreaterThan(0);
+    expect(boss["raw_lines"]).toBeGreaterThanOrEqual(1);
+  });
+
   it("the daily email is one per store, to the people who work there", async () => {
     await rpc(sql, "sales_daily_report_enqueue", DAY);
     const mails = async (who: string) =>

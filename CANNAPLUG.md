@@ -2390,6 +2390,13 @@ The 10 Oct audit document is not in the repository, so the score uses these thir
 
 - **Purpose:** each store shows only its own sales. Reports, live sales, the till overview, receipt search and re-print, Payments, exports and the daily sales email now follow the chosen store. Staff who work at one store cannot read the other store's sales, even directly from the database. Voids, refunds, in-store payments and EFT decisions check the store too. Admins can still choose either store or all stores.
 - **Shopify billing:** 2 licences at R2,400 each, billed yearly (R4,800), replace the $28.75 every 30 days. Paid 30 November 2026, renews 30 November 2027. Older dollar payments stay in the history.
-- **Migrations:** `20261227001000_store_sales_separation` (mirror `0101`), `20261227002000_billing_shopify_licences` (mirror `0102`); rollbacks and rehearsals included. Apply both before this build goes live.
-- **Tests:** 1252 unit, 887 real-Postgres (7 new, with a mutation check), both rehearsals, `verify-release.sh`.
+- **Migrations:** `20261227001000_store_sales_separation` (mirror `0101`), `20261227002000_billing_shopify_licences` (mirror `0102`); rollbacks and rehearsals included. The Shopify one is applied to the hosted project; the store one must be applied before this build goes live.
+- **Tests:** 1252 unit, 888 real-Postgres (8 new, with a mutation check), both rehearsals, `verify-release.sh`.
 - **Rollback:** redeploy the previous build, then run the two rollback files.
+
+## 27 Dec 2026 — Admin light and dark mode, link to admin from the shop (feat/mvp-admin-dark-and-link)
+
+- **Purpose:** the new admin look kept light page and tile colours in dark mode, so text was unreadable. Every tab now reads properly in both modes, on laptop and phone, and the top bar has a light/dark switch (same setting as the shop). Signed-in staff get a link to admin on the shop: an icon in the header, "Admin" in the phone menu and "Open admin" on the account page. Customers never see it, and /admin still checks the role on the server.
+- **Files:** `styles.css`, `AdminShell`, `AdminHome`, `ThemeToggle`, `hooks/useStaffLink.ts`, `CannaPlugHome`, `routes/account.tsx`, small colour fixes in Inventory, POS, Billing, ID credits, Reports. **Migrations:** none.
+- **Tests:** `admin-theme-and-link.test.tsx`; text contrast measured on all 23 tabs in both modes.
+- **Rollback:** redeploy the previous build.

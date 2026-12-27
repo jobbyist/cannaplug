@@ -17,7 +17,7 @@ for f in $(ls "$ROOT"/supabase/migrations/*.sql | sort | awk -v m="$M" '{ n=$0; 
   apply "$f" || { echo "FAIL applying $f"; exit 1; }
 done
 sig() { q "select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.proname)) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('_sales_report','_sales_report_staff','_sales_report_email_data','sales_report','sales_report_email','sales_daily_report_enqueue','pos_void_sale','pos_refund_sale','order_take_in_store_payment','eft_approve','eft_reject')"; }
-pol() { q "select md5(string_agg(tablename||policyname||qual, '' order by tablename, policyname)) from pg_policies where schemaname='public' and qual is not null and tablename in ('orders','order_items','cash_drawers','pos_sessions','pos_sales','pos_sale_items','pos_tenders','pos_refunds','pos_session_expenses')"; }
+pol() { q "select md5(string_agg(tablename||policyname||qual, '' order by tablename, policyname)) from pg_policies where schemaname='public' and qual is not null and tablename in ('orders','order_items','cash_drawers','pos_sessions','pos_sales','pos_sale_items','pos_tenders','pos_refunds','pos_session_expenses','pos_refund_items','pos_refund_payouts','payment_events','order_status_history','stock_reservations')"; }
 F0="$(sig)"; P0="$(pol)"
 apply "$ROOT/supabase/migrations/$M.sql" || { echo "FAIL applying $M"; exit 1; }
 [ "$(q "select count(*) from pg_proc where proname='sales_report'")" = 1 ] || { echo "FAIL: two sales_report versions"; exit 1; }

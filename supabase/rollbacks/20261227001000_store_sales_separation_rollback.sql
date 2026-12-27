@@ -378,3 +378,8 @@ ALTER POLICY "order items select own or staff" ON public.order_items USING ((EXI
   WHERE ((o.id = order_items.order_id) AND ((o.user_id = ( SELECT auth.uid() AS uid)) OR ( SELECT public.has_at_least_role('budtender'::public.app_role)))))));
 ALTER POLICY "staff read pos sessions" ON public.pos_sessions USING (( SELECT public.has_at_least_role('budtender'::public.app_role)));
 ALTER POLICY "staff read till expenses" ON public.pos_session_expenses USING (( SELECT public.has_at_least_role('budtender'::public.app_role)));
+ALTER POLICY "staff read pos refund items" ON public.pos_refund_items USING (( SELECT public.has_at_least_role('manager'::public.app_role)));
+ALTER POLICY "staff read pos refund payouts" ON public.pos_refund_payouts USING (( SELECT public.has_at_least_role('manager'::public.app_role)));
+ALTER POLICY "manager read payment events" ON public.payment_events USING (( SELECT public.has_at_least_role('manager'::public.app_role)));
+ALTER POLICY "staff read order status history" ON public.order_status_history USING (( SELECT public.has_at_least_role('budtender'::public.app_role)));
+ALTER POLICY "staff read reservations" ON public.stock_reservations USING (( SELECT public.has_at_least_role('budtender'::public.app_role)));

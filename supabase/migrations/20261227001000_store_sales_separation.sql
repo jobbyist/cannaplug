@@ -464,3 +464,21 @@ ALTER POLICY "order items select own or staff" ON public.order_items USING (
           AND (o.user_id = (SELECT auth.uid())
                OR ((SELECT public.has_at_least_role('budtender'::public.app_role))
                    AND o.store_id = ANY ((SELECT public._my_store_ids())::uuid[])))));
+
+-- The tables that hang off a sale or an order follow its store too. A payment event with no order is for admins.
+ALTER POLICY "staff read pos refund items" ON public.pos_refund_items USING (
+  (SELECT public.has_at_least_role('manager'::public.app_role))
+  AND EXISTS (SELECT 1 FROM public.pos_refunds r WHERE r.id = refund_id));
+ALTER POLICY "staff read pos refund payouts" ON public.pos_refund_payouts USING (
+  (SELECT public.has_at_least_role('manager'::public.app_role))
+  AND EXISTS (SELECT 1 FROM public.pos_refunds r WHERE r.id = refund_id));
+ALTER POLICY "manager read payment events" ON public.payment_events USING (
+  (SELECT public.has_at_least_role('admin'::public.app_role))
+  OR ((SELECT public.has_at_least_role('manager'::public.app_role))
+      AND EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id)));
+ALTER POLICY "staff read order status history" ON public.order_status_history USING (
+  (SELECT public.has_at_least_role('budtender'::public.app_role))
+  AND EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id));
+ALTER POLICY "staff read reservations" ON public.stock_reservations USING (
+  (SELECT public.has_at_least_role('budtender'::public.app_role))
+  AND EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id));
